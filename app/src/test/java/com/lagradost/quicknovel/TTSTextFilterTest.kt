@@ -47,10 +47,10 @@ class TTSTextFilterTest {
     @Test
     fun supportsLiteralSymbolsInAnywhereMode() {
         val actual = TTSTextFilter.apply(
-            "=Hello!= #world# ($text$)",
+            "=Hello!= #world# (\$text\$)",
             "=\n!\n#",
             ""
         )
-        assertEquals("Hello world ($text$)", actual)
+        assertEquals("Hello world (\$text\$)", actual)
     }
 }
