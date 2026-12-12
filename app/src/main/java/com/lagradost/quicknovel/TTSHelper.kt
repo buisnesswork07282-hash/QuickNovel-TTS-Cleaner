@@ -116,15 +116,14 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     suspend fun speak(
         line: TTSHelper.TTSLine,
         next: TTSHelper.TTSLine?,
+        filterEnabled: Boolean,
+        removeAnywhere: String,
+        pairedMarkers: String,
         action: () -> Boolean
     ): Int? {
         val tts = requireTTS(action) ?: return null
 
         val queue = TTSQueue
-        val filterEnabled = BaseApplication.getKey<Boolean>(EPUB_TTS_FILTER_ENABLED, false) ?: false
-        val removeAnywhere = BaseApplication.getKey<String>(EPUB_TTS_FILTER_REMOVE_ANYWHERE, "") ?: ""
-        val pairedMarkers = BaseApplication.getKey<String>(EPUB_TTS_FILTER_PAIRED_MARKERS, "") ?: ""
-
         fun speechText(source: String): String = if (filterEnabled) {
             TTSTextFilter.apply(source, removeAnywhere, pairedMarkers)
         } else {

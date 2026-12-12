@@ -1613,7 +1613,10 @@ class ReadActivityViewModel : ViewModel() {
                         // wait for next line
                         val waitFor = ttsSession.speak(
                             line,
-                            nextLine
+                            nextLine,
+                            filterEnabled = ttsTextFilterEnabled,
+                            removeAnywhere = ttsTextFilterRemoveAnywhere,
+                            pairedMarkers = ttsTextFilterPairedMarkers
                         ) {
                             currentTTSStatus != TTSHelper.TTSStatus.IsRunning || pendingTTSSkip != 0
                         }
