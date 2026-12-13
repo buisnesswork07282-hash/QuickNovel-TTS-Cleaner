@@ -11,6 +11,19 @@ package com.lagradost.quicknovel
 object TTSTextFilter {
     private const val PAIR_SEPARATOR = "=>"
 
+    /** Immutable settings snapshot passed from the reader to the speech session. */
+    data class Settings(
+        val enabled: Boolean,
+        val removeAnywhere: String,
+        val pairedMarkers: String
+    )
+
+    /** Apply the reader's current settings to speech text only. */
+    fun applyIfEnabled(input: String, settings: Settings): String {
+        if (!settings.enabled) return input
+        return apply(input, settings.removeAnywhere, settings.pairedMarkers)
+    }
+
     fun apply(
         input: String,
         removeAnywhere: String,

@@ -26,14 +26,39 @@ android {
         applicationId "com.lagradost.quicknovel"
         minSdkVersion 23
         targetSdkVersion 37
-        versionCode 56
+        def ciVersionCode = System.getenv("QUICKNOVEL_VERSION_CODE")
+        versionCode ciVersionCode ? ciVersionCode.toInteger() : 56
         versionName "3.9.2"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Release signing is supplied by GitHub Actions secrets. Never commit the keystore
+    // or passwords to the repository. The custom suffix allows the release build to coexist
+    // with the original QuickNovel app and the debug build on the same phone.
+    def releaseKeystorePath = System.getenv("QUICKNOVEL_RELEASE_KEYSTORE")
+    def releaseKeystorePassword = System.getenv("QUICKNOVEL_RELEASE_STORE_PASSWORD")
+    def releaseKeyAlias = System.getenv("QUICKNOVEL_RELEASE_KEY_ALIAS")
+    def releaseKeyPassword = System.getenv("QUICKNOVEL_RELEASE_KEY_PASSWORD")
+
+    signingConfigs {
+        release {
+            if (releaseKeystorePath) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
+            applicationIdSuffix ".custom"
+            versionNameSuffix "-CUSTOM"
+            if (releaseKeystorePath) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {

@@ -8,3 +8,10 @@
 .externalNativeBuild
 .cxx
 .kotlin/
+# Local app-signing material (never commit these files)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.base64
+keystore.properties
