@@ -86,5 +86,26 @@ Remove between paired markers:
 [[ => ]]
 ($ => $)
 ```
+---
+
+# Screenshots
+
+## Custom TTS Filter Settings
+
+![TTS Filter Settings](screenshots/tts-filter-settings.png)
+
+## Remove Unwanted Text Anywhere
+
+![Remove Text Anywhere](screenshots/remove-text-anywhere.png)
+
+## Remove Text Between Paired Markers
+
+![Paired Markers](screenshots/paired-markers.png)
+
+## Original Reader Appearance
+
+![Original Reader Text](screenshots/reader-original-text.png)
+
+Add feature screenshots to README
 
 The filter is off by default and its configuration is saved in the app's reader preferences.
