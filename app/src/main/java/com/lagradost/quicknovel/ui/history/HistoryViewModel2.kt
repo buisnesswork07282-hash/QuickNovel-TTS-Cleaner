@@ -154,7 +154,12 @@ class HistoryViewModel2(
                 }
             }
 
-            SearchResponseOperation.NoOp -> Unit
+            SearchResponseOperation.NoOp,
+            SearchResponseOperation.Metadata -> {
+                updateState {
+                    copy(dialog = HistoryDialog.DeleteItem(action.response))
+                }
+            }
 
             SearchResponseOperation.Stream,
             SearchResponseOperation.Metadata,

@@ -309,6 +309,28 @@ fun DownloadSort(
             )
         }
 
+        is DownloadDialog.SetStatus -> {
+            SinglePairSelectDialog(
+                entries = ReadType.entries.associate { it to stringResource(it.stringRes) },
+                selectedKey = sortingMethodDialog.current,
+                title = stringResource(R.string.reading_status_title),
+                confirmText = stringResource(R.string.sort_apply),
+                dismissText = stringResource(R.string.sort_cancel),
+                dismiss = {
+                    onAction(DownloadPageAction.DismissDialog)
+                },
+                confirm = { selected ->
+                    onAction(DownloadPageAction.DismissDialog)
+                    onAction(
+                        DownloadPageAction.SetStatus(
+                            sortingMethodDialog.item,
+                            selected
+                        )
+                    )
+                }
+            )
+        }
+
         is DownloadDialog.DeleteItem -> {
             ActionDialog(
                 title = stringResource(R.string.delete),

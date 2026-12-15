@@ -29,6 +29,7 @@ import com.lagradost.quicknovel.downloader.BookState
 import com.lagradost.quicknovel.downloader.BookState.setupMutex
 import com.lagradost.quicknovel.downloader.BookStateChanged
 import com.lagradost.quicknovel.ui.ReadType
+import com.lagradost.quicknovel.ui.result.ResultViewModel2
 import com.lagradost.quicknovel.ui.common.ImmutableSearchList
 import com.lagradost.quicknovel.ui.common.ImmutableSearchResponse
 import com.lagradost.quicknovel.ui.common.SearchResponseAction
@@ -71,6 +72,7 @@ sealed class DownloadDialog {
     object SortBookmarks : DownloadDialog()
     data class DeleteItem(val item: ImmutableSearchResponse) : DownloadDialog()
     data class DeleteBookmark(val item: ImmutableSearchResponse) : DownloadDialog()
+    data class SetStatus(val item: ImmutableSearchResponse, val current: ReadType) : DownloadDialog()
 }
 
 @Immutable
@@ -80,6 +82,7 @@ sealed class DownloadPageAction {
     data class ResultAction(val action: SearchResponseAction) : DownloadPageAction()
     object ShowSorting : DownloadPageAction()
     object DismissDialog : DownloadPageAction()
+    data class SetStatus(val item: ImmutableSearchResponse, val readType: ReadType) : DownloadPageAction()
     data class SelectSortingMethod(
         val downloadSortingMethod: SortingMethodType? = null,
         val regularSortingMethod: SortingMethodType? = null
@@ -143,6 +146,19 @@ class DownloadViewModel2(
                 updateState {
                     copy(dialog = null)
                 }
+            }
+
+            is DownloadPageAction.SetStatus -> {
+                val id = action.item.id
+                if (id != null) {
+                    val localBook = BookState.downloadStatus(id)
+                    if (localBook != null) {
+                        ResultViewModel2.setBookmark(id, localBook, action.readType)
+                    } else {
+                        CommonActivity.showToast(R.string.local_library_only_message)
+                    }
+                }
+                updateState { copy(dialog = null) }
             }
 
             is DownloadPageAction.SelectSortingMethod -> {
@@ -318,7 +334,21 @@ class DownloadViewModel2(
                 }
             }
 
-            SearchResponseOperation.Metadata,
+            SearchResponseOperation.Metadata -> {
+                val id = action.response.id
+                val localBook = id?.let { BookState.downloadStatus(it) }
+                if (localBook != null) {
+                    val current = ReadType.fromSpinner(
+                        getKey<Int>(RESULT_BOOKMARK_STATE, id.toString())
+                    )
+                    updateState {
+                        copy(dialog = DownloadDialog.SetStatus(localBook, current))
+                    }
+                } else {
+                    CommonActivity.showToast(R.string.local_library_only_message)
+                }
+            }
+
             SearchResponseOperation.Download,
             SearchResponseOperation.Pause,
             SearchResponseOperation.Resume,

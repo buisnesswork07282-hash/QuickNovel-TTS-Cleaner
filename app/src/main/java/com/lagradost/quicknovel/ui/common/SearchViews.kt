@@ -202,7 +202,7 @@ fun SearchResponseRow(
                     )
                 )
             }, onLongClick = {
-                action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
+                action(SearchResponseAction(response, SearchResponseOperation.Metadata))
             }).let { modifier ->
                 /** For stub, we always show an outline */
                 if (
@@ -232,7 +232,7 @@ fun SearchResponseRow(
                         ))
                     },
                     onLongClick = {
-                        action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
+                        action(SearchResponseAction(response, SearchResponseOperation.Metadata))
                     })
         ) {
             AsyncImage(
@@ -365,7 +365,7 @@ fun SearchResponseRow(
         if (response.id != null) {
             IconButton(
                 onClick = {
-                    action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
+                    action(SearchResponseAction(response, SearchResponseOperation.Metadata))
                 },
                 modifier = Modifier.size(54.dp)
             ) {
@@ -498,7 +498,7 @@ fun SearchResponseItem(
                     )
                 )
             }, onLongClick = {
-                action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
+                action(SearchResponseAction(response, SearchResponseOperation.Metadata))
             })
             .rounded()
     ) {
