@@ -216,10 +216,10 @@ class KokoroTtsEngine private constructor(
                 }
                 check(temporary.length() == assetSize) { "Kokoro model copy was incomplete." }
                 Files.move(temporary.toPath(), model.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                model
             } finally {
                 if (temporary.exists()) temporary.delete()
             }
+            return model
         }
     }
 }

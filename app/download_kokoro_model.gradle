@@ -42,12 +42,15 @@ tasks.register("downloadKokoroTtsModel") {
                 tempFile.withOutputStream { output ->
                     byte[] buffer = new byte[1024 * 1024]
                     long total = 0L
+                    long lastLoggedBlock = 0L
                     int count
                     while ((count = input.read(buffer)) != -1) {
                         output.write(buffer, 0, count)
                         total += count
-                        if (total % (32L * 1024 * 1024) < buffer.length) {
-                            logger.lifecycle("Downloaded " + (total / (1024 * 1024)) + " MB of Kokoro model.")
+                        long completedBlocks = total / (32L * 1024 * 1024)
+                        if (completedBlocks > lastLoggedBlock) {
+                            logger.lifecycle("Downloaded " + (completedBlocks * 32L) + " MB of Kokoro model.")
+                            lastLoggedBlock = completedBlocks
                         }
                     }
                 }
