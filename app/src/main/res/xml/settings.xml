@@ -3,49 +3,21 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto">
     <PreferenceCategory />
-    <PreferenceCategory
-            android:key="search"
-            android:title="@string/search"
-            app:isPreferenceVisible="true">
-        <SwitchPreference
-                android:icon="@drawable/search_icon_white"
-                app:key="advanced_search"
-                android:title="@string/advanced_search"
-                android:summary="@string/advanced_search_desc"
-                app:defaultValue="true" />
-        <Preference
-                app:icon="@drawable/ic_baseline_cloud_24"
-                android:key="@string/search_providers_list_key"
-                android:title="@string/search_providers"
-                app:useSimpleSummaryProvider="true" />
-        <Preference
-                android:key="@string/download_path_key"
-                android:title="@string/download_path_pref"
-                android:icon="@drawable/netflix_download" />
-        <!--<ListPreference
-                app:icon="@drawable/ic_baseline_grid_view_24"
-                android:key="@string/grid_format_key"
-                android:title="Display Mode"
-                app:defaultValue="grid"
-                app:useSimpleSummaryProvider="true"
-                android:entries="@array/GridFormat"
-                android:entryValues="@array/GridFormatData" />-->
-        <Preference
-                android:icon="@drawable/ic_baseline_language_24"
-                android:key="@string/provider_lang_key"
-                android:title="@string/provider_lang_settings" />
 
-        <Preference
-                android:icon="@drawable/ic_baseline_language_24"
-                android:key="@string/locale_key"
-                android:title="@string/locale_settings" />
-    </PreferenceCategory>
 
 
     <PreferenceCategory
             android:key="general"
             android:title="@string/general"
             app:isPreferenceVisible="true">
+        <Preference
+                android:icon="@drawable/ic_baseline_language_24"
+                android:key="@string/locale_key"
+                android:title="@string/locale_settings" />
+        <Preference
+                android:key="@string/download_path_key"
+                android:title="@string/download_path_pref"
+                android:icon="@drawable/netflix_download" />
         <!--
         <ListPreference
                 app:icon="@drawable/ic_baseline_cloud_24"
