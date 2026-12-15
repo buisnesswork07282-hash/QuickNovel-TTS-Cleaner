@@ -1226,6 +1226,68 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     }
             }
 
+
+            binding.readSettingsTtsTextReplacement.setOnClickListener {
+                val dialogView = layoutInflater.inflate(R.layout.dialog_tts_text_replacement, null)
+                val enabled = dialogView.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.tts_replacement_enabled)
+                val caseSensitive = dialogView.findViewById<com.google.android.material.checkbox.MaterialCheckBox>(R.id.tts_replacement_case_sensitive)
+                val rules = dialogView.findViewById<android.widget.EditText>(R.id.tts_replacement_rules)
+                val previewInput = dialogView.findViewById<android.widget.EditText>(R.id.tts_replacement_preview_input)
+                val previewOutput = dialogView.findViewById<android.widget.TextView>(R.id.tts_replacement_preview_output)
+                val previewButton = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.tts_replacement_preview_button)
+
+                enabled.isChecked = viewModel.ttsTextReplacementEnabled
+                caseSensitive.isChecked = viewModel.ttsTextReplacementCaseSensitive
+                rules.setText(viewModel.ttsTextReplacementRules)
+                previewInput.setText("I can't read =this=.")
+
+                fun updatePreview() {
+                    val replacementSettings = TTSTextReplacement.Settings(
+                        enabled = enabled.isChecked,
+                        caseSensitive = caseSensitive.isChecked,
+                        rules = rules.text.toString()
+                    )
+                    val filterSettings = TTSTextFilter.Settings(
+                        enabled = viewModel.ttsTextFilterEnabled,
+                        removeAnywhere = viewModel.ttsTextFilterRemoveAnywhere,
+                        pairedMarkers = viewModel.ttsTextFilterPairedMarkers
+                    )
+                    previewOutput.text = TTSTextReplacement.applyForSpeech(
+                        previewInput.text.toString(),
+                        replacementSettings,
+                        filterSettings
+                    )
+                }
+
+                previewButton.setOnClickListener { updatePreview() }
+
+                AlertDialog.Builder(this@ReadActivity2)
+                    .setTitle(R.string.tts_text_replacement)
+                    .setView(dialogView)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setNeutralButton(R.string.reset_value, null)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .create()
+                    .also { dialog ->
+                        dialog.setOnShowListener {
+                            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                                enabled.isChecked = false
+                                caseSensitive.isChecked = false
+                                rules.setText("")
+                                previewOutput.text = ""
+                            }
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                                viewModel.ttsTextReplacementEnabled = enabled.isChecked
+                                viewModel.ttsTextReplacementCaseSensitive = caseSensitive.isChecked
+                                viewModel.ttsTextReplacementRules = rules.text.toString()
+                                dialog.dismiss()
+                                showToast(if (enabled.isChecked) R.string.tts_text_replacement_saved else R.string.tts_text_replacement_disabled)
+                            }
+                        }
+                        dialog.show()
+                    }
+            }
+
             binding.readReadingType.setText(viewModel.readerType.stringRes)
             binding.readReadingType.setOnLongClickListener {
                 it.popupMenu(items = listOf(1 to R.string.reset_value), selectedItemId = null) {
