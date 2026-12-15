@@ -60,6 +60,12 @@ jobs:
         shell: bash
         run: echo "QUICKNOVEL_VERSION_CODE=$((100000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
+      - name: Cache the pinned Kokoro model asset
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/kokoro_int8_gpu_fp16.litertlm
+          key: kokoro-litert-bf1c2405642aa310bd210205c22d3ae1abc253fb-linux
+
       - name: Run unit tests and build debug APK
         shell: bash
         run: |

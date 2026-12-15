@@ -202,7 +202,7 @@ fun SearchResponseRow(
                     )
                 )
             }, onLongClick = {
-                action(SearchResponseAction(response, SearchResponseOperation.Metadata))
+                action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
             }).let { modifier ->
                 /** For stub, we always show an outline */
                 if (
@@ -362,7 +362,7 @@ fun SearchResponseRow(
         }
 
         // The local library never exposes provider refresh, download, or stream actions.
-        if (response.downloadState == null && response.id != null) {
+        if (response.id != null) {
             IconButton(
                 onClick = {
                     action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
