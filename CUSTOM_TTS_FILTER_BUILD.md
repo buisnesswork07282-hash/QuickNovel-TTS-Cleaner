@@ -66,3 +66,14 @@ With `=` entered in **Remove text anywhere** and the filter enabled:
 - TTS should say `Put out the campfire!` and must not say “equals”.
 - Paired rule `[[ => ]]` should omit `[[this whole phrase]]` from speech only.
 - Turning the filter off should restore the unfiltered narration without changing chapter content.
+
+
+## Custom TTS text replacement
+
+Open the reader's Voice settings and choose **Custom TTS text replacement**.
+
+- Enable the feature and enter one literal replacement per line as `FIND => REPLACEMENT`.
+- Rules execute from top to bottom. A later rule can process text inserted by an earlier rule.
+- Matching is case-insensitive by default; enable **Case-sensitive matching** to require exact letter case.
+- Use **Preview TTS text** to test the combined replacement and unwanted-text filter pipeline.
+- Both this feature and the unwanted-text filter affect only synthesized speech. They do not edit chapter content or source offsets used by the reader.
