@@ -15,6 +15,7 @@ import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE
 import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE_PDF
 import com.lagradost.quicknovel.BookDownloader2Helper.generateId
 import com.lagradost.quicknovel.downloader.BookDownloadListPayload
+import com.lagradost.quicknovel.downloader.BookDownloadPackage
 import com.lagradost.quicknovel.downloader.BookDownloadPayload
 import com.lagradost.quicknovel.downloader.BookDownloader
 import com.lagradost.quicknovel.downloader.BookRefreshListPayload
