@@ -1614,6 +1614,11 @@ class ReadActivityViewModel : ViewModel() {
                         val waitFor = ttsSession.speak(
                             line,
                             nextLine,
+                            replacementSettings = TTSTextReplacement.Settings(
+                                enabled = ttsTextReplacementEnabled,
+                                caseSensitive = ttsTextReplacementCaseSensitive,
+                                rules = ttsTextReplacementRules
+                            ),
                             filterSettings = TTSTextFilter.Settings(
                                 enabled = ttsTextFilterEnabled,
                                 removeAnywhere = ttsTextFilterRemoveAnywhere,
@@ -1864,6 +1869,9 @@ class ReadActivityViewModel : ViewModel() {
     var ttsTextFilterEnabled by PreferenceDelegate(EPUB_TTS_FILTER_ENABLED, false, Boolean::class)
     var ttsTextFilterRemoveAnywhere by PreferenceDelegate(EPUB_TTS_FILTER_REMOVE_ANYWHERE, "", String::class)
     var ttsTextFilterPairedMarkers by PreferenceDelegate(EPUB_TTS_FILTER_PAIRED_MARKERS, "", String::class)
+    var ttsTextReplacementEnabled by PreferenceDelegate(EPUB_TTS_REPLACEMENT_ENABLED, false, Boolean::class)
+    var ttsTextReplacementCaseSensitive by PreferenceDelegate(EPUB_TTS_REPLACEMENT_CASE_SENSITIVE, false, Boolean::class)
+    var ttsTextReplacementRules by PreferenceDelegate(EPUB_TTS_REPLACEMENT_RULES, "", String::class)
 
     var ttsSpeed: Float
         get() = ttsSpeedKey
