@@ -269,7 +269,7 @@ class QuickBook(val data: QuickStreamData) : AbstractBook() {
             )
         }
         val text = file.readText()
-        val newline = text.indexOf('\\n')
+        val newline = text.indexOf('\n')
         return text.substring(newline + 1)
     }
 
