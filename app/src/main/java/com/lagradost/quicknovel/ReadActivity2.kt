@@ -1677,6 +1677,37 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 }
             }
 
+
+            binding.readSettingsTtsEngine.setOnClickListener { view ->
+                val ctx = view.context
+                val engines = listOf(
+                    ctx.getString(R.string.tts_engine_kokoro) to TTS_ENGINE_KOKORO,
+                    ctx.getString(R.string.tts_engine_system) to TTS_ENGINE_SYSTEM
+                )
+                ctx.showDialog(
+                    engines.map { it.first },
+                    engines.indexOfFirst { it.second == viewModel.ttsEngine },
+                    ctx.getString(R.string.tts_engine_title), false, {}
+                ) { index ->
+                    engines.getOrNull(index)?.second?.let { engine ->
+                        viewModel.setTTSEngine(engine)
+                        val slider = binding.readSettingsTtsSpeed
+                        if (engine == TTS_ENGINE_KOKORO) {
+                            slider.value = minOf(slider.value, 4.0f)
+                            slider.valueTo = 4.0f
+                        } else {
+                            slider.valueTo = 7.0f
+                        }
+                        slider.value = viewModel.ttsActiveSpeed.coerceIn(slider.valueFrom, slider.valueTo)
+                        binding.readSettingsTtsEngine.setText(
+                            if (engine == TTS_ENGINE_KOKORO) R.string.tts_engine_kokoro else R.string.tts_engine_system
+                        )
+                        binding.readSettingsTtsPitch.isEnabled = engine == TTS_ENGINE_SYSTEM
+                        binding.readSettingsTtsPitchText.isEnabled = engine == TTS_ENGINE_SYSTEM
+                    }
+                }
+            }
+
             binding.apply {
                 hardResetStream.isVisible = viewModel.canReload()
                 hardResetStream.setOnClickListener {

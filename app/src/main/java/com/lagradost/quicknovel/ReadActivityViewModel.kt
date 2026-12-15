@@ -1879,8 +1879,15 @@ class ReadActivityViewModel : ViewModel() {
     var ttsKokoroVoiceId by PreferenceDelegate(EPUB_TTS_KOKORO_VOICE, KokoroTtsEngine.DEFAULT_VOICE_ID, String::class)
     var ttsKokoroSpeed by PreferenceDelegate(EPUB_TTS_KOKORO_SPEED, 1.3f, Float::class)
 
-    val ttsActiveSpeed: Float
+    var ttsActiveSpeed: Float
         get() = if (ttsEngine == TTS_ENGINE_KOKORO) ttsKokoroSpeed else ttsSpeed
+        set(value) {
+            if (ttsEngine == TTS_ENGINE_KOKORO) {
+                ttsKokoroSpeed = value.coerceIn(0.1f, 4.0f)
+            } else {
+                ttsSpeed = value.coerceIn(0.1f, 7.0f)
+            }
+        }
 
     fun setTTSEngine(engine: String) {
         if (engine == ttsEngine) return
