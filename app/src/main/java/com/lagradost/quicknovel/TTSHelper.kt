@@ -67,9 +67,9 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     private var tts: TextToSpeech? = null
     private var TTSQueue: Pair<TTSHelper.TTSLine, Int>? = null
 
-    private var TTSQueueId = 0
+    @Volatile private var TTSQueueId = 0
     private var TTSStartSpeakId = 0
-    private var TTSEndSpeakId = 0
+    @Volatile private var TTSEndSpeakId = 0
     private var lastTextProcessingSettings: Pair<TTSTextReplacement.Settings, TTSTextFilter.Settings>? = null
     private var lastRequestedEngine: String? = null
 
@@ -217,13 +217,15 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
             TTSQueueId++
             val utteranceId = TTSQueueId
 
-            if (currentSpeechText.isBlank()) {
-                TTSEndSpeakId = maxOf(TTSEndSpeakId, utteranceId)
-                return utteranceId
-            }
-
             val localKokoro = requireKokoroTTS(action)
             if (localKokoro != null && !action()) {
+                // Even a fully filtered sentence must leave a valid engine session so the
+                // reader can continue to the next sentence without stopping TTS prematurely.
+                if (currentSpeechText.isBlank()) {
+                    TTSEndSpeakId = maxOf(TTSEndSpeakId, utteranceId)
+                    return utteranceId
+                }
+
                 activeKokoroId = utteranceId
                 activeKokoroJob = kokoroScope.launch {
                     var handedOffToSystem = false
