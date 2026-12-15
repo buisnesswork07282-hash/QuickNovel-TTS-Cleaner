@@ -226,7 +226,10 @@ fun SearchResponseRow(
                 .rounded()
                 .combinedClickable(
                     onClick = {
-                        action(SearchResponseAction(response, SearchResponseOperation.Open))
+                        action(SearchResponseAction(
+                            response,
+                            if (response.downloadState != null) SearchResponseOperation.Read else SearchResponseOperation.Open
+                        ))
                     },
                     onLongClick = {
                         action(SearchResponseAction(response, SearchResponseOperation.Metadata))
@@ -358,36 +361,17 @@ fun SearchResponseRow(
             }
         }
 
-        if (response.downloadState != null) {
-            RefreshButton(response, action)
-        } else {
-            if (response.id != null) {
-                IconButton(
-                    onClick = {
-                        action(
-                            SearchResponseAction(
-                                response, SearchResponseOperation.AskDelete
-                            )
-                        )
-                    },
-                    modifier = Modifier.size(54.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.delete_24px),
-                        contentDescription = stringResource(R.string.remove_history),
-                    )
-                }
-            }
-
+        // The local library never exposes provider refresh, download, or stream actions.
+        if (response.downloadState == null && response.id != null) {
             IconButton(
                 onClick = {
-                    action(SearchResponseAction(response, SearchResponseOperation.Stream))
+                    action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
                 },
                 modifier = Modifier.size(54.dp)
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.play_arrow_24px),
-                    contentDescription = stringResource(R.string.stream_read),
+                    painter = painterResource(R.drawable.delete_24px),
+                    contentDescription = stringResource(R.string.remove_history),
                 )
             }
         }

@@ -8,6 +8,7 @@ import com.lagradost.cloudstream4.state.ActionHandler
 import com.lagradost.cloudstream4.state.DebounceQuery
 import com.lagradost.cloudstream4.state.DefaultStateContainer
 import com.lagradost.cloudstream4.state.StateContainer
+import com.lagradost.quicknovel.CommonActivity
 import com.lagradost.quicknovel.BaseApplication.Companion.getKey
 import com.lagradost.quicknovel.BaseApplication.Companion.getKeys
 import com.lagradost.quicknovel.BaseApplication.Companion.removeKey
@@ -105,14 +106,8 @@ class DownloadViewModel2(
     override fun onAction(action: DownloadPageAction) {
         when (action) {
             is DownloadPageAction.Refresh -> {
-                viewModelScope.launch {
-                    val page = state.value.activePage
-                    if (page == 0) {
-                        refreshDownloads()
-                    } else {
-                        refreshPage(page)
-                    }
-                }
+                // Refresh the local status/book index only; never contact novel providers.
+                viewModelScope.launch { loadAll() }
             }
 
             is DownloadPageAction.Search -> {
@@ -279,12 +274,10 @@ class DownloadViewModel2(
                 readEpub(action.response)
             }
 
-            SearchResponseOperation.Open, SearchResponseOperation.NoOp -> {
-                action.doAction()
-            }
-
+            SearchResponseOperation.Open,
+            SearchResponseOperation.NoOp,
             SearchResponseOperation.Stream -> {
-                streamEpub(action.response)
+                CommonActivity.showToast(R.string.local_library_only_message)
             }
 
             SearchResponseOperation.AskDelete -> {
@@ -318,41 +311,12 @@ class DownloadViewModel2(
                 }
             }
 
-            SearchResponseOperation.Metadata -> {
-                action.doAction()
-            }
-
-            SearchResponseOperation.Download -> {
-                BookDownloader.download(
-                    response = action.response,
-                    bookPackage = BookDownloadPackage.AfterOffset(
-                        offset = action.response.downloadState?.downloadOffset ?: 0
-                    )
-                )
-            }
-
-            SearchResponseOperation.Pause -> {
-                val id = action.response.id!!
-                BookNotifications.notify(
-                    id,
-                    BookAction.Pause
-                )
-            }
-
-            SearchResponseOperation.Resume -> {
-                val id = action.response.id!!
-                BookNotifications.notify(
-                    id,
-                    BookAction.Resume
-                )
-            }
-
+            SearchResponseOperation.Metadata,
+            SearchResponseOperation.Download,
+            SearchResponseOperation.Pause,
+            SearchResponseOperation.Resume,
             SearchResponseOperation.Stop -> {
-                val id = action.response.id!!
-                BookNotifications.notify(
-                    id,
-                    BookAction.Stop
-                )
+                CommonActivity.showToast(R.string.local_library_only_message)
             }
         }
     }

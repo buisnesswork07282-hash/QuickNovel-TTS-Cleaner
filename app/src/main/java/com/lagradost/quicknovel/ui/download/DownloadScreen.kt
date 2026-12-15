@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -70,6 +71,7 @@ import com.lagradost.quicknovel.ui.common.ImmutableSearchList
 import com.lagradost.quicknovel.ui.common.SearchList
 import com.lagradost.quicknovel.ui.common.SearchResponseAction
 import com.lagradost.quicknovel.ui.common.SearchResponseOperation
+import com.lagradost.quicknovel.ui.common.SearchResponseItem
 import com.lagradost.quicknovel.ui.common.SortingMethodPair
 import com.lagradost.quicknovel.ui.common.SortingMethodType
 import com.lagradost.quicknovel.ui.common.normalSortingMethods
@@ -105,7 +107,7 @@ fun DownloadScreen(
     )
 
     val pagesNames = persistentListOf(
-        R.string.tab_downloads,
+        R.string.tab_all_books,
         R.string.type_reading,
         R.string.type_on_hold,
         R.string.type_plan_to_read,
@@ -430,6 +432,21 @@ fun DownloadRow(
         scrollingChange(false)
     })
 
+    val continueReading = remember(row, index) {
+        if (index != 0) {
+            emptyList()
+        } else {
+            row.sorted.mapNotNull { row.data[it] }
+                .filter { book ->
+                    book.id != null &&
+                        book.downloadState != null &&
+                        (book.lastChaptersRead > 0 || (book.timeOfPageOpened ?: 0L) > 0L)
+                }
+                .sortedByDescending { it.timeOfPageOpened ?: 0L }
+                .take(12)
+        }
+    }
+
     val scope = rememberCoroutineScope()
     PullToRefreshBox(
         isRefreshing = refreshing,
@@ -443,22 +460,37 @@ fun DownloadRow(
         },
         modifier = Modifier.fillMaxSize()
     ) {
-        SearchList(
-            isRow = isRow,
-            state = row,
-            searchAction = searchAction,
-            modifier = Modifier,
-            lazyGridState = lazyGridState,
-            footer = if (index == 0) {
-                if (isRow) {
-                    ::RowFooter
-                } else {
-                    ::BoxFooter
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (continueReading.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.continue_reading),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp)
+                )
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(continueReading, key = { it.id ?: it.name }) { book ->
+                        SearchResponseItem(
+                            response = book,
+                            action = searchAction,
+                            modifier = Modifier.width(112.dp)
+                        )
+                    }
                 }
-            } else {
-                null
             }
-        )
+            SearchList(
+                isRow = isRow,
+                state = row,
+                searchAction = searchAction,
+                modifier = Modifier.weight(1f),
+                lazyGridState = lazyGridState,
+                footer = null
+            )
+        }
     }
 }
 
