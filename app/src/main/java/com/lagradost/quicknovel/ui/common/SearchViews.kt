@@ -361,11 +361,11 @@ fun SearchResponseRow(
             }
         }
 
-        // The local library never exposes provider refresh, download, or stream actions.
+        // Local delete/remove remains available from the Library row.
         if (response.id != null) {
             IconButton(
                 onClick = {
-                    action(SearchResponseAction(response, SearchResponseOperation.Metadata))
+                    action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
                 },
                 modifier = Modifier.size(54.dp)
             ) {
