@@ -101,9 +101,7 @@
     <string name="tts_text_replacement_case_sensitive">Case-sensitive matching</string>
     <string name="tts_text_replacement_rules_title">Replacement rules</string>
     <string name="tts_text_replacement_rules_desc">Enter one literal rule per line as FIND =&gt; REPLACEMENT. Rules run from top to bottom, in order. Only spoken text changes; chapter text stays the same.</string>
-    <string name="tts_text_replacement_rules_hint">can't =&gt; cannot
-“ =&gt; '
-” =&gt; '</string>
+    <string name="tts_text_replacement_rules_hint">FIND =&gt; REPLACEMENT</string>
     <string name="tts_text_replacement_preview_title">Preview</string>
     <string name="tts_text_replacement_preview_hint">Enter sample text to test the TTS output</string>
     <string name="tts_text_replacement_preview_button">Preview TTS text</string>
