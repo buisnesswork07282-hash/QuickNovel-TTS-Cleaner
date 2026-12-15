@@ -60,7 +60,7 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     private var TTSQueueId = 0
     private var TTSStartSpeakId = 0
     private var TTSEndSpeakId = 0
-    private var lastTextFilterSettings: TTSTextFilter.Settings? = null
+    private var lastTextProcessingSettings: Pair<TTSTextReplacement.Settings, TTSTextFilter.Settings>? = null
 
     private var speed: Float = 1.0f
     private var pitch: Float = 1.0f
@@ -117,25 +117,26 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     suspend fun speak(
         line: TTSHelper.TTSLine,
         next: TTSHelper.TTSLine?,
+        replacementSettings: TTSTextReplacement.Settings,
         filterSettings: TTSTextFilter.Settings,
         action: () -> Boolean
     ): Int? {
         val tts = requireTTS(action) ?: return null
 
-        // The reader pre-queues one sentence. If the user edits filter settings while that
-        // sentence is queued, discard the stale queued audio and synthesize it again using
-        // the new settings when the reader reaches it.
-        if (lastTextFilterSettings != filterSettings) {
-            if (lastTextFilterSettings != null && TTSQueue != null) {
+        // The reader pre-queues one sentence. If either text-processing setting changes,
+        // discard queued audio generated with stale settings before queuing new speech.
+        val processingSettings = replacementSettings to filterSettings
+        if (lastTextProcessingSettings != processingSettings) {
+            if (lastTextProcessingSettings != null && TTSQueue != null) {
                 tts.stop()
                 TTSQueue = null
             }
-            lastTextFilterSettings = filterSettings
+            lastTextProcessingSettings = processingSettings
         }
 
         val queue = TTSQueue
         fun speechText(source: String): String =
-            TTSTextFilter.applyIfEnabled(source, filterSettings)
+            TTSTextReplacement.applyForSpeech(source, replacementSettings, filterSettings)
 
         val currentSpeechText = speechText(line.speakOutMsg)
         val ret = if (queue?.first == line) {
