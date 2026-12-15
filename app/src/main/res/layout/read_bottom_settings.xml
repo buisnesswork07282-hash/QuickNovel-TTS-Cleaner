@@ -238,6 +238,13 @@
                     android:layout_marginTop="12dp"
                     android:text="@string/tts_text_filter" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/read_settings_tts_text_replacement"
+                    style="@style/BlackButton"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/tts_text_replacement" />
+
                 <TextView
                     android:id="@+id/read_settings_tts_speed_text"
                     android:layout_width="wrap_content"
