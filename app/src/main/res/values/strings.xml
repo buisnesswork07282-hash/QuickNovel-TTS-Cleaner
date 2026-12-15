@@ -96,6 +96,19 @@
     <string name="read_action_chapters_formatted" formatted="true">%s Chapters</string>
 
     <string name="tts_text_filter">Custom TTS text filter</string>
+    <string name="tts_text_replacement">Custom TTS text replacement</string>
+    <string name="tts_text_replacement_enable">Enable custom TTS text replacement</string>
+    <string name="tts_text_replacement_case_sensitive">Case-sensitive matching</string>
+    <string name="tts_text_replacement_rules_title">Replacement rules</string>
+    <string name="tts_text_replacement_rules_desc">Enter one literal rule per line as FIND =&gt; REPLACEMENT. Rules run from top to bottom, in order. Only spoken text changes; chapter text stays the same.</string>
+    <string name="tts_text_replacement_rules_hint">can't =&gt; cannot
+“ =&gt; "
+” =&gt; '</string>
+    <string name="tts_text_replacement_preview_title">Preview</string>
+    <string name="tts_text_replacement_preview_hint">Enter sample text to test the TTS output</string>
+    <string name="tts_text_replacement_preview_button">Preview TTS text</string>
+    <string name="tts_text_replacement_saved">Custom TTS replacements saved</string>
+    <string name="tts_text_replacement_disabled">Custom TTS text replacement disabled</string>
     <string name="tts_text_filter_enable">Enable custom TTS text filter</string>
     <string name="tts_text_filter_saved">Custom TTS filters saved</string>
     <string name="tts_text_filter_disabled">Custom TTS filter disabled</string>
