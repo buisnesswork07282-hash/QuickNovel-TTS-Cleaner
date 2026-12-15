@@ -514,7 +514,8 @@ class DownloadViewModel2(
             val newBookmarkSortingMethod = appSettings.downloads.bookmarkSortingMethod.get()
             // Rebuilding the local bookshelf must not clear the user's active search or tab.
             val newQuery = state.value.query
-            val startPage = state.value.activePage
+            // Preserve the user's selected bookshelf status tab across refresh and app restart.
+            val startPage = appSettings.downloads.currentPage.get()
             updateState {
                 copy(
                     query = newQuery,
