@@ -199,9 +199,29 @@ class DownloadFileWorkManager(val context: Context, private val workerParams: Wo
     override suspend fun doWork(): Result {
         val id = this.workerParams.inputData.getString(ID)
 
-        // This fork is an offline reader. Complete/discard queued legacy provider work rather
-        // than allowing a pending download or bookmark refresh to make a network request.
-        if (id == ID_DOWNLOAD || id == ID_REFRESH_DOWNLOADS || id == ID_REFRESH_READINGPROGRESS) {
+        // This fork is an offline reader. Allow only local EPUB/PDF import jobs through this
+        // worker; discard queued provider downloads and remote bookmark refreshes.
+        if (id == ID_DOWNLOAD) {
+            when (val queued = popWork(this.workerParams.inputData.getInt(DATA, -1))) {
+                is BookDownloadPayload -> {
+                    if (
+                        queued.bookPackage is BookDownloadPackage.Import ||
+                        queued.bookPackage is BookDownloadPackage.PDF
+                    ) {
+                        runInForeground()
+                        BookDownloader.startNewDownloadOrReturn(
+                            context = context,
+                            response = queued.response,
+                            bookPackage = queued.bookPackage
+                        )
+                    }
+                }
+                else -> Unit
+            }
+            return Result.success()
+        }
+
+        if (id == ID_REFRESH_DOWNLOADS || id == ID_REFRESH_READINGPROGRESS) {
             popWork(this.workerParams.inputData.getInt(DATA, -1))
             return Result.success()
         }
