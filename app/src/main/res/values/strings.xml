@@ -107,6 +107,12 @@
     <string name="tts_text_replacement_preview_button">Preview TTS text</string>
     <string name="tts_text_replacement_saved">Custom TTS replacements saved</string>
     <string name="tts_text_replacement_disabled">Custom TTS text replacement disabled</string>
+    <string name="tts_engine_title">Speech engine</string>
+    <string name="tts_engine_kokoro">Kokoro LiteRT (Offline)</string>
+    <string name="tts_engine_system">Android System TTS</string>
+    <string name="tts_kokoro_preparing">Preparing offline Kokoro voice engine…</string>
+    <string name="tts_kokoro_init_failed">Kokoro could not start on this device. Android System TTS will be used instead.</string>
+    <string name="tts_kokoro_runtime_failed">Kokoro playback failed. Switching to Android System TTS.</string>
     <string name="tts_text_filter_enable">Enable custom TTS text filter</string>
     <string name="tts_text_filter_saved">Custom TTS filters saved</string>
     <string name="tts_text_filter_disabled">Custom TTS filter disabled</string>

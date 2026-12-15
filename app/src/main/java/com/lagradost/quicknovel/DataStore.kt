@@ -39,6 +39,12 @@ const val EPUB_TTS_FILTER_PAIRED_MARKERS: String = "reader_epub_tts_filter_paire
 const val EPUB_TTS_REPLACEMENT_ENABLED: String = "reader_epub_tts_replacement_enabled"
 const val EPUB_TTS_REPLACEMENT_CASE_SENSITIVE: String = "reader_epub_tts_replacement_case_sensitive"
 const val EPUB_TTS_REPLACEMENT_RULES: String = "reader_epub_tts_replacement_rules"
+const val EPUB_TTS_ENGINE: String = "reader_epub_tts_engine"
+const val EPUB_TTS_KOKORO_VOICE: String = "reader_epub_tts_kokoro_voice"
+const val EPUB_TTS_KOKORO_SPEED: String = "reader_epub_tts_kokoro_speed"
+
+const val TTS_ENGINE_SYSTEM: String = "system"
+const val TTS_ENGINE_KOKORO: String = "kokoro"
 const val EPUB_BG_COLOR: String = "reader_epub_bg_color"
 const val EPUB_TEXT_COLOR: String = "reader_epub_text_color"
 const val EPUB_TEXT_VERTICAL_PADDING: String = "reader_epub_vertical_padding"

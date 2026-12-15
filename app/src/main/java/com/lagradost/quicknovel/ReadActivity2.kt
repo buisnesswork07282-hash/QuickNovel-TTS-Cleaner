@@ -1347,8 +1347,8 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     selectedItemId = null
                 ) {
                     if (itemId == 1) {
-                        viewModel.ttsSpeed = 1.0f
-                        binding.readSettingsTtsSpeed.setValueRounded(viewModel.ttsSpeed)
+                        viewModel.ttsActiveSpeed = if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) 1.3f else 1.0f
+                        binding.readSettingsTtsSpeed.setValueRounded(viewModel.ttsActiveSpeed)
                     }
                 }
             }
@@ -1372,10 +1372,17 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 }
             }
 
+            binding.readSettingsTtsEngine.setText(
+                if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) R.string.tts_engine_kokoro else R.string.tts_engine_system
+            )
+            binding.readSettingsTtsPitch.isEnabled = viewModel.ttsEngine == TTS_ENGINE_SYSTEM
+            binding.readSettingsTtsPitchText.isEnabled = viewModel.ttsEngine == TTS_ENGINE_SYSTEM
+
             binding.readSettingsTtsSpeed.apply {
-                setValueRounded(viewModel.ttsSpeed)
+                valueTo = if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) 4.0f else 7.0f
+                setValueRounded(viewModel.ttsActiveSpeed.coerceIn(valueFrom, valueTo))
                 addOnChangeListener { slider, value, fromUser ->
-                    viewModel.ttsSpeed = value
+                    viewModel.ttsActiveSpeed = value
                 }
             }
 
@@ -1538,23 +1545,39 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                     "${binding.readMlTitle.context.getString(R.string.google_translate)} (${mlSettings.fromDisplay} -> ${mlSettings.toDisplay})"
             }
 
-            binding.readLanguage.setOnClickListener { _ ->
+            binding.readLanguage.setOnClickListener {
                 ioSafe {
-                    val tts = viewModel.ttsSession?.requireTTS() ?: return@ioSafe
-
-                    runOnUiThread {
-                        val languages = mutableListOf<Locale?>(null).apply {
-                            addAll(tts.availableLanguages?.filterNotNull() ?: emptySet())
+                    val ctx = binding.readLanguage.context ?: return@ioSafe
+                    if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) {
+                        val kokoro = viewModel.ttsSession?.requireKokoroTTS() ?: return@ioSafe
+                        val locales = kokoro.voices.map { it.locale }.distinct().sorted()
+                        runOnUiThread {
+                            ctx.showDialog(
+                                locales,
+                                locales.indexOfFirst { locale ->
+                                    kokoro.voices.firstOrNull { it.voiceId == viewModel.ttsKokoroVoiceId }?.locale == locale
+                                }.coerceAtLeast(0),
+                                ctx.getString(R.string.tts_locale), false, {}
+                            ) { index ->
+                                locales.getOrNull(index)?.let { locale ->
+                                    val voice = kokoro.voices.firstOrNull { it.locale == locale }
+                                    if (voice != null) viewModel.ttsKokoroVoiceId = voice.voiceId
+                                }
+                            }
                         }
-                        val ctx = binding.readLanguage.context ?: return@runOnUiThread
-                        ctx.showDialog(
-                            languages.map {
-                                it?.displayName ?: ctx.getString(R.string.default_text)
-                            },
-                            languages.indexOf(tts.voice?.locale),
-                            ctx.getString(R.string.tts_locale), false, {}
-                        ) { index ->
-                            viewModel.setTTSLanguage(languages.getOrNull(index))
+                    } else {
+                        val tts = viewModel.ttsSession?.requireTTS() ?: return@ioSafe
+                        runOnUiThread {
+                            val languages = mutableListOf<Locale?>(null).apply {
+                                addAll(tts.availableLanguages?.filterNotNull() ?: emptySet())
+                            }
+                            ctx.showDialog(
+                                languages.map { it?.displayName ?: ctx.getString(R.string.default_text) },
+                                languages.indexOf(tts.voice?.locale),
+                                ctx.getString(R.string.tts_locale), false, {}
+                            ) { index ->
+                                viewModel.setTTSLanguage(languages.getOrNull(index))
+                            }
                         }
                     }
                 }
@@ -1563,7 +1586,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             binding.readLanguage.setOnLongClickListener {
                 it.popupMenu(items = listOf(1 to R.string.reset_value), selectedItemId = null) {
                     if (itemId == 1) {
-                        viewModel.setTTSLanguage(null)
+                        if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) {
+                            viewModel.ttsKokoroVoiceId = KokoroTtsEngine.DEFAULT_VOICE_ID
+                        } else {
+                            viewModel.setTTSLanguage(null)
+                        }
                     }
                 }
 
@@ -1573,7 +1600,11 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             binding.readVoice.setOnLongClickListener {
                 it.popupMenu(items = listOf(1 to R.string.reset_value), selectedItemId = null) {
                     if (itemId == 1) {
-                        viewModel.setTTSVoice(null)
+                        if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) {
+                            viewModel.ttsKokoroVoiceId = KokoroTtsEngine.DEFAULT_VOICE_ID
+                        } else {
+                            viewModel.setTTSVoice(null)
+                        }
                     }
                 }
 
@@ -1608,36 +1639,39 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
 
             binding.readVoice.setOnClickListener {
                 ioSafe {
-                    val tts = viewModel.ttsSession?.requireTTS() ?: return@ioSafe
-
-                    runOnUiThread {
-                        val matchAgainst = tts.voice.locale
-                        val ctx = binding.readLanguage.context ?: return@runOnUiThread
-                        val voices =
-                            mutableListOf<Pair<String, Voice?>>(ctx.getString(R.string.default_text) to null).apply {
-                                val voices =
-                                    tts.voices.filter { it != null && it.locale == matchAgainst }
-                                        .map {
-                                            // ${"★".repeat(it.quality / 100) }
-                                            ("${it.name} ${
-                                                if (it.isNetworkConnectionRequired) {
-                                                    "(☁)"
-                                                } else {
-                                                    ""
-                                                }
-                                            }") to it
-                                        }
-
-                                addAll(voices.sortedBy { (name, _) -> name })
+                    val ctx = binding.readVoice.context ?: return@ioSafe
+                    if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) {
+                        val kokoro = viewModel.ttsSession?.requireKokoroTTS() ?: return@ioSafe
+                        val voices = kokoro.voices.sortedWith(compareBy({ it.locale }, { it.displayName }))
+                        runOnUiThread {
+                            ctx.showDialog(
+                                voices.map { "${it.displayName} (${it.locale})" },
+                                voices.indexOfFirst { it.voiceId == viewModel.ttsKokoroVoiceId }.coerceAtLeast(0),
+                                ctx.getString(R.string.tts_voice), false, {}
+                            ) { index ->
+                                voices.getOrNull(index)?.let { viewModel.ttsKokoroVoiceId = it.voiceId }
                             }
-
-                        ctx.showDialog(
-                            voices.map { it.first },
-                            voices.map { it.second }.indexOf(tts.voice),
-                            ctx.getString(R.string.tts_locale), false, {}
-                        ) { index ->
-                            val voice = voices.getOrNull(index)?.second
-                            viewModel.setTTSVoice(voice)
+                        }
+                    } else {
+                        val tts = viewModel.ttsSession?.requireTTS() ?: return@ioSafe
+                        runOnUiThread {
+                            val matchAgainst = tts.voice.locale
+                            val voices =
+                                mutableListOf<Pair<String, Voice?>>(ctx.getString(R.string.default_text) to null).apply {
+                                    addAll(
+                                        tts.voices.filter { it.locale == matchAgainst }
+                                            .map { voice ->
+                                                ("${voice.name} ${if (voice.isNetworkConnectionRequired) "(☁)" else ""}") to voice
+                                            }.sortedBy { it.first }
+                                    )
+                                }
+                            ctx.showDialog(
+                                voices.map { it.first },
+                                voices.map { it.second }.indexOf(tts.voice),
+                                ctx.getString(R.string.tts_voice), false, {}
+                            ) { index ->
+                                viewModel.setTTSVoice(voices.getOrNull(index)?.second)
+                            }
                         }
                     }
                 }
