@@ -162,7 +162,6 @@ class HistoryViewModel2(
             }
 
             SearchResponseOperation.Stream,
-            SearchResponseOperation.Metadata,
             SearchResponseOperation.Download,
             SearchResponseOperation.Pause,
             SearchResponseOperation.Resume,
