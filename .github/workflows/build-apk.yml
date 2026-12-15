@@ -3,7 +3,7 @@ name: Build QuickNovel TTS Filter APKs
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, local-reader-kokoro-redesign ]
 
 permissions:
   contents: read
