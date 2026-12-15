@@ -232,7 +232,7 @@ fun SearchResponseRow(
                         ))
                     },
                     onLongClick = {
-                        action(SearchResponseAction(response, SearchResponseOperation.Metadata))
+                        action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
                     })
         ) {
             AsyncImage(
@@ -498,7 +498,7 @@ fun SearchResponseItem(
                     )
                 )
             }, onLongClick = {
-                action(SearchResponseAction(response, SearchResponseOperation.Metadata))
+                action(SearchResponseAction(response, SearchResponseOperation.AskDelete))
             })
             .rounded()
     ) {

@@ -8,12 +8,15 @@ import com.lagradost.cloudstream4.state.ActionHandler
 import com.lagradost.cloudstream4.state.DebounceQuery
 import com.lagradost.cloudstream4.state.DefaultStateContainer
 import com.lagradost.cloudstream4.state.StateContainer
+import com.lagradost.quicknovel.CommonActivity
+import com.lagradost.quicknovel.R
 import com.lagradost.quicknovel.BaseApplication.Companion.getKey
 import com.lagradost.quicknovel.BaseApplication.Companion.getKeys
 import com.lagradost.quicknovel.BaseApplication.Companion.removeKey
 import com.lagradost.quicknovel.BaseApplication.Companion.removeKeys
 import com.lagradost.quicknovel.HISTORY_FOLDER
 import com.lagradost.quicknovel.downloader.BookReader
+import com.lagradost.quicknovel.downloader.BookState
 import com.lagradost.quicknovel.ui.common.ImmutableSearchList
 import com.lagradost.quicknovel.ui.common.ImmutableSearchResponse
 import com.lagradost.quicknovel.ui.common.SearchResponseAction
@@ -138,26 +141,28 @@ class HistoryViewModel2(
                 }
             }
 
-            SearchResponseOperation.Stream -> {
-                viewModelScope.launch {
-                    val id = action.response.id!!
-                    BookReader.streamRead(response = action.response) {
-                        updateState {
-                            copy(history = history.update(id) {
-                                copy(generating = true)
-                            })
-                        }
+            SearchResponseOperation.Read,
+            SearchResponseOperation.Open -> {
+                val id = action.response.id
+                val localBook = id?.let { BookState.downloadStatus(it) }
+                if (localBook != null) {
+                    viewModelScope.launch {
+                        BookReader.readEpub(response = localBook)
                     }
-                    updateState {
-                        copy(history = history.update(id) {
-                            copy(generating = false, timeOfPageOpened = ImmutableSearchResponse.timeOfPageOpened(id))
-                        })
-                    }
+                } else {
+                    CommonActivity.showToast(R.string.local_library_only_message)
                 }
             }
 
-            else -> {
-                action.doAction()
+            SearchResponseOperation.NoOp -> Unit
+
+            SearchResponseOperation.Stream,
+            SearchResponseOperation.Metadata,
+            SearchResponseOperation.Download,
+            SearchResponseOperation.Pause,
+            SearchResponseOperation.Resume,
+            SearchResponseOperation.Stop -> {
+                CommonActivity.showToast(R.string.local_library_only_message)
             }
         }
     }

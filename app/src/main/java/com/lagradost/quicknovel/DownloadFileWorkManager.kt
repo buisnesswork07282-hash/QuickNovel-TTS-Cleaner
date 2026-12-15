@@ -198,6 +198,14 @@ class DownloadFileWorkManager(val context: Context, private val workerParams: Wo
     @WorkerThread
     override suspend fun doWork(): Result {
         val id = this.workerParams.inputData.getString(ID)
+
+        // This fork is an offline reader. Complete/discard queued legacy provider work rather
+        // than allowing a pending download or bookmark refresh to make a network request.
+        if (id == ID_DOWNLOAD || id == ID_REFRESH_DOWNLOADS || id == ID_REFRESH_READINGPROGRESS) {
+            popWork(this.workerParams.inputData.getInt(DATA, -1))
+            return Result.success()
+        }
+
         when (id) {
             ID_DOWNLOAD -> {
                 when (val data = popWork(this.workerParams.inputData.getInt(DATA, -1))) {

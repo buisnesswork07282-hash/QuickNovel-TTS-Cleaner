@@ -270,12 +270,19 @@ class DownloadViewModel2(
 
     private fun resultAction(action: SearchResponseAction) {
         when (action.operation) {
-            SearchResponseOperation.Read -> {
-                readEpub(action.response)
+            SearchResponseOperation.Read,
+            SearchResponseOperation.Open -> {
+                val id = action.response.id
+                val localBook = id?.let { BookState.downloadStatus(it) }
+                if (localBook != null) {
+                    readEpub(localBook)
+                } else {
+                    CommonActivity.showToast(R.string.local_library_only_message)
+                }
             }
 
-            SearchResponseOperation.Open,
-            SearchResponseOperation.NoOp,
+            SearchResponseOperation.NoOp -> Unit
+
             SearchResponseOperation.Stream -> {
                 CommonActivity.showToast(R.string.local_library_only_message)
             }
@@ -475,8 +482,9 @@ class DownloadViewModel2(
         run {
             val newDownloadSortingMethod = appSettings.downloads.downloadSortingMethod.get()
             val newBookmarkSortingMethod = appSettings.downloads.bookmarkSortingMethod.get()
-            val newQuery = ""
-            val startPage = appSettings.downloads.currentPage.get()
+            // Rebuilding the local bookshelf must not clear the user's active search or tab.
+            val newQuery = state.value.query
+            val startPage = state.value.activePage
             updateState {
                 copy(
                     query = newQuery,
