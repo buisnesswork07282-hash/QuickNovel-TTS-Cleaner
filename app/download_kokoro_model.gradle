@@ -21,6 +21,7 @@ def calculateSha256 = { File target ->
 
 tasks.register("downloadKokoroTtsModel") {
     outputs.file(modelFile)
+    outputs.upToDateWhen { modelFile.isFile() && calculateSha256(modelFile) == expectedSha256 }
     doLast {
         if (modelFile.isFile() && calculateSha256(modelFile) == expectedSha256) {
             logger.lifecycle("Pinned Kokoro model already present and checksum-valid.")
@@ -28,7 +29,7 @@ tasks.register("downloadKokoroTtsModel") {
         }
 
         modelFile.parentFile.mkdirs()
-        File tempFile = new File(modelFile.parentFile, "$modelName.download")
+        File tempFile = new File(modelFile.parentFile, "${modelName}.download")
         HttpURLConnection connection = null
         try {
             logger.lifecycle("Downloading pinned Kokoro model (approximately 295 MB).")
