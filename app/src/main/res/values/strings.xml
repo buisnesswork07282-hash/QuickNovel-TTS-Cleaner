@@ -193,7 +193,10 @@ Advertisement</string>
     <string name="clear_history">Clear History</string>
     <string name="nothing_read_recently">Nothing read recently</string>
     <string name="monke_eating">Monke Eating</string>
-    <string name="tab_downloads">Downloads</string>
+    <string name="tab_downloads">All Books</string>
+    <string name="tab_all_books">All Books</string>
+    <string name="continue_reading">Continue Reading</string>
+    <string name="local_library_only_message">This is a local book reader. Import an EPUB or PDF to add books; online novel browsing and downloads are disabled.</string>
     <string name="reviews_to_top">To top</string>
     <string name="text_size">Text Size</string>
     <string name="text_padding">Text Side Margin</string>
@@ -362,7 +365,7 @@ Advertisement</string>
     <string name="chapter">Chapter</string>
     <string name="no_update_found">No Update Found</string>
 
-    <string name="search_downloads">Search Downloads…</string>
+    <string name="search_downloads">Search library…</string>
     <string name="chapters">Chapters</string>
     <string name="paragraph_spacing">Paragraph spacing</string>
     <string name="more_spacing">More Spacing</string>
