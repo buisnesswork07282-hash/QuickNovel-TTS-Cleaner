@@ -15,3 +15,6 @@
 *.pfx
 *.base64
 keystore.properties
+
+# Large Kokoro model is downloaded and verified during APK builds.
+app/src/main/assets/*.litertlm

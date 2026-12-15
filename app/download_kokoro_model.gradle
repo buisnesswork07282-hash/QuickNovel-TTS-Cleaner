@@ -1,0 +1,70 @@
+import java.net.HttpURLConnection
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+
+def modelName = "kokoro_int8_gpu_fp16.litertlm"
+def modelFile = file("$projectDir/src/main/assets/$modelName")
+def modelUrl = "https://huggingface.co/litert-community/Kokoro-82M/resolve/bf1c2405642aa310bd210205c22d3ae1abc253fb/$modelName"
+def expectedSha256 = "1ef178b127ec48c737daf17eabb4cea5f6b3ffbc510aced270fe5c267bbeac52"
+
+def calculateSha256 = { File target ->
+    MessageDigest digest = MessageDigest.getInstance("SHA-256")
+    target.withInputStream { input ->
+        byte[] buffer = new byte[1024 * 1024]
+        int count
+        while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+    }
+    digest.digest().collect { String.format("%02x", it & 0xff) }.join()
+}
+
+tasks.register("downloadKokoroTtsModel") {
+    outputs.file(modelFile)
+    doLast {
+        if (modelFile.isFile() && calculateSha256(modelFile) == expectedSha256) {
+            logger.lifecycle("Pinned Kokoro model already present and checksum-valid.")
+            return
+        }
+
+        modelFile.parentFile.mkdirs()
+        File tempFile = new File(modelFile.parentFile, "$modelName.download")
+        HttpURLConnection connection = null
+        try {
+            logger.lifecycle("Downloading pinned Kokoro model (approximately 295 MB).")
+            connection = (HttpURLConnection) new URL(modelUrl).openConnection()
+            connection.instanceFollowRedirects = true
+            connection.connectTimeout = 30000
+            connection.readTimeout = 180000
+            connection.setRequestProperty("User-Agent", "QuickNovel-Kokoro-Build/1.0")
+            connection.inputStream.withCloseable { input ->
+                tempFile.withOutputStream { output ->
+                    byte[] buffer = new byte[1024 * 1024]
+                    long total = 0L
+                    int count
+                    while ((count = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, count)
+                        total += count
+                        if (total % (32L * 1024 * 1024) < buffer.length) {
+                            logger.lifecycle("Downloaded " + (total / (1024 * 1024)) + " MB of Kokoro model.")
+                        }
+                    }
+                }
+            }
+
+            String actualSha256 = calculateSha256(tempFile)
+            if (actualSha256 != expectedSha256) {
+                throw new GradleException("Kokoro model SHA-256 mismatch: expected $expectedSha256, got $actualSha256.")
+            }
+            Files.move(tempFile.toPath(), modelFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            logger.lifecycle("Kokoro model SHA-256 verified.")
+        } finally {
+            connection?.disconnect()
+            if (tempFile.exists()) tempFile.delete()
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("downloadKokoroTtsModel")
+}
