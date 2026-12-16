@@ -79,16 +79,3 @@ Open the reader's Voice settings and choose **Custom TTS text replacement**.
 - Both this feature and the unwanted-text filter affect only synthesized speech. They do not edit chapter content or source offsets used by the reader.
 
 
-## Kokoro LiteRT offline engine
-
-The reader's Voice settings provide two engines:
-
-- **Kokoro LiteRT (Offline)**: bundled in the APK, with selectable voices. Default speaking speed is 1.3x; the slider changes in 0.1x steps.
-- **Android System TTS**: remains selectable as a fallback.
-
-The model is not committed to Git. The GitHub Actions workflow downloads the pinned Hugging Face revision
-`bf1c2405642aa310bd210205c22d3ae1abc253fb`, verifies SHA-256
-`1ef178b127ec48c737daf17eabb4cea5f6b3ffbc510aced270fe5c267bbeac52`, and embeds it in the APK.
-The model asset is cached between CI builds. The installed app copies the bundled asset into private app storage on first use; there is no in-app model download.
-
-The Kokoro build currently requires Android API 28 or later and packages the `arm64-v8a` native ABI. The model adds roughly 295 MB to the packaged application, and first use needs additional private storage for the extracted model.

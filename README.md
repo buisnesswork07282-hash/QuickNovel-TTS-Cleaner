@@ -110,10 +110,7 @@ Add feature screenshots to README
 
 The filter is off by default and its configuration is saved in the app's reader preferences.
 
-## Kokoro LiteRT offline TTS
 
-The reader's Voice settings allow you to select **Kokoro LiteRT (Offline)** or **Android System TTS**. Kokoro is bundled into the APK, starts at **1.3x**, and supports selectable voices and adjustable speed. If the Kokoro model cannot initialize or playback fails, the reader falls back to Android System TTS.
+## Custom TTS text replacement
 
-The GitHub Actions workflow downloads a pinned model revision, verifies its SHA-256 checksum, and embeds it in the APK. The installed app copies the model into private app storage on first use; no model download is required after installation. The model increases APK size substantially and currently targets Android 9 (API 28) or later on arm64-v8a devices.
-
-See [Kokoro model and dependency notices](KOKORO_TTS_NOTICE.md) and [custom TTS build instructions](CUSTOM_TTS_FILTER_BUILD.md).
+The reader's Voice settings also include **Custom TTS text replacement**. Add ordered literal rules in `FIND => REPLACEMENT` format, choose case-sensitive or case-insensitive matching, and use **Preview TTS text** to test the result. Replacements affect synthesized speech only; the chapter text and reader highlighting remain unchanged.

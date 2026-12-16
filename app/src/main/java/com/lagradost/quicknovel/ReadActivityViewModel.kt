@@ -1623,10 +1623,7 @@ class ReadActivityViewModel : ViewModel() {
                                 enabled = ttsTextFilterEnabled,
                                 removeAnywhere = ttsTextFilterRemoveAnywhere,
                                 pairedMarkers = ttsTextFilterPairedMarkers
-                            ),
-                            engineType = ttsEngine,
-                            kokoroVoiceId = ttsKokoroVoiceId,
-                            kokoroPlaybackRate = ttsKokoroSpeed
+                            )
                         ) {
                             currentTTSStatus != TTSHelper.TTSStatus.IsRunning || pendingTTSSkip != 0
                         }
@@ -1875,25 +1872,6 @@ class ReadActivityViewModel : ViewModel() {
     var ttsTextReplacementEnabled by PreferenceDelegate(EPUB_TTS_REPLACEMENT_ENABLED, false, Boolean::class)
     var ttsTextReplacementCaseSensitive by PreferenceDelegate(EPUB_TTS_REPLACEMENT_CASE_SENSITIVE, false, Boolean::class)
     var ttsTextReplacementRules by PreferenceDelegate(EPUB_TTS_REPLACEMENT_RULES, "", String::class)
-    var ttsEngine by PreferenceDelegate(EPUB_TTS_ENGINE, TTS_ENGINE_KOKORO, String::class)
-    var ttsKokoroVoiceId by PreferenceDelegate(EPUB_TTS_KOKORO_VOICE, KokoroTtsEngine.DEFAULT_VOICE_ID, String::class)
-    var ttsKokoroSpeed by PreferenceDelegate(EPUB_TTS_KOKORO_SPEED, 1.3f, Float::class)
-
-    var ttsActiveSpeed: Float
-        get() = if (ttsEngine == TTS_ENGINE_KOKORO) ttsKokoroSpeed else ttsSpeed
-        set(value) {
-            if (ttsEngine == TTS_ENGINE_KOKORO) {
-                ttsKokoroSpeed = value.coerceIn(1.3f, 4.0f)
-            } else {
-                ttsSpeed = value.coerceIn(0.1f, 7.0f)
-            }
-        }
-
-    fun setTTSEngine(engine: String) {
-        if (engine == ttsEngine) return
-        ttsSession?.interruptTTS()
-        ttsEngine = engine
-    }
 
     var ttsSpeed: Float
         get() = ttsSpeedKey

@@ -17,26 +17,16 @@ import android.text.style.StyleSpan
 import com.lagradost.quicknovel.BaseApplication.Companion.removeKey
 import com.lagradost.quicknovel.BaseApplication.Companion.setKey
 import com.lagradost.quicknovel.mvvm.debugAssert
-import com.lagradost.quicknovel.mvvm.logError
 import com.lagradost.quicknovel.receivers.BecomingNoisyReceiver
 import com.lagradost.quicknovel.ui.UiText
 import com.lagradost.quicknovel.ui.txt
 import com.lagradost.quicknovel.util.UIHelper.requestAudioFocus
 import com.lagradost.quicknovel.util.UIHelper.unRequestAudioFocus
 import io.noties.markwon.Markwon
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import java.util.Locale
 import java.util.Stack
@@ -67,24 +57,16 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     private var tts: TextToSpeech? = null
     private var TTSQueue: Pair<TTSHelper.TTSLine, Int>? = null
 
-    @Volatile private var TTSQueueId = 0
+    private var TTSQueueId = 0
     private var TTSStartSpeakId = 0
-    @Volatile private var TTSEndSpeakId = 0
+    private var TTSEndSpeakId = 0
     private var lastTextProcessingSettings: Pair<TTSTextReplacement.Settings, TTSTextFilter.Settings>? = null
-    private var lastRequestedEngine: String? = null
-
-    private var kokoroEngine: KokoroTtsEngine? = null
-    private var kokoroUnavailable = false
-    private val kokoroMutex = Mutex()
-    private val kokoroScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    @Volatile private var activeKokoroJob: Job? = null
-    @Volatile private var activeKokoroId: Int? = null
 
     private var speed: Float = 1.0f
     private var pitch: Float = 1.0f
 
     fun isValidTTS(): Boolean {
-        return tts != null || kokoroEngine != null || activeKokoroJob?.isActive == true
+        return tts != null
     }
 
     private fun clearTTS(tts: TextToSpeech) {
@@ -122,68 +104,14 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     }
 
     fun interruptTTS() {
-        // Do not initialize either backend merely to interrupt it.
-        activeKokoroJob?.cancel()
-        activeKokoroJob = null
-        activeKokoroId?.let { id ->
-            TTSEndSpeakId = maxOf(TTSEndSpeakId, id)
+        // we don't actually want to initialize tts here
+        tts?.let { tts ->
+            clearTTS(tts)
         }
-        activeKokoroId = null
-        kokoroEngine?.cancel()
-
-        tts?.let { systemTts ->
-            clearTTS(systemTts)
-        }
-        // Mark every system utterance already enqueued as interrupted so waitForOr cannot hang
-        // when Android drops the completion callback after stop().
-        TTSEndSpeakId = maxOf(TTSEndSpeakId, TTSQueueId)
     }
 
     fun ttsInitialized(): Boolean {
-        return tts != null || kokoroEngine != null || activeKokoroJob?.isActive == true
-    }
-
-    /**
-     * Lazily initialize the embedded offline Kokoro model. A failed initialization is remembered
-     * for this reader session, and the caller can transparently use Android System TTS instead.
-     */
-    suspend fun requireKokoroTTS(action: () -> Boolean = { false }): KokoroTtsEngine? {
-        if (kokoroUnavailable || action()) return null
-        return kokoroMutex.withLock {
-            kokoroEngine?.let { return@withLock it }
-            if (kokoroUnavailable || action()) return@withLock null
-
-            try {
-                CommonActivity.showToast(R.string.tts_kokoro_preparing)
-                KokoroTtsEngine.create(context.applicationContext).also {
-                    kokoroEngine = it
-                }
-            } catch (error: Throwable) {
-                if (error is CancellationException) throw error
-                kokoroUnavailable = true
-                logError(error)
-                CommonActivity.showToast(R.string.tts_kokoro_init_failed)
-                null
-            }
-        }
-    }
-
-    private suspend fun queueSystemFallback(
-        text: String,
-        utteranceId: Int,
-        action: () -> Boolean
-    ): Boolean {
-        if (text.isBlank() || action()) return false
-        val systemTts = requireTTS(action) ?: return false
-        if (action()) return false
-
-        val result = systemTts.speak(
-            text,
-            TextToSpeech.QUEUE_FLUSH,
-            null,
-            utteranceId.toString()
-        )
-        return result == TextToSpeech.SUCCESS
+        return tts != null
     }
 
     suspend fun speak(
@@ -191,103 +119,39 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
         next: TTSHelper.TTSLine?,
         replacementSettings: TTSTextReplacement.Settings,
         filterSettings: TTSTextFilter.Settings,
-        engineType: String = TTS_ENGINE_SYSTEM,
-        kokoroVoiceId: String = KokoroTtsEngine.DEFAULT_VOICE_ID,
-        kokoroPlaybackRate: Float = 1.3f,
         action: () -> Boolean
     ): Int? {
+        val tts = requireTTS(action) ?: return null
+
+        // The reader pre-queues one sentence. If either text-processing setting changes,
+        // discard queued audio generated with stale settings before queuing new speech.
         val processingSettings = replacementSettings to filterSettings
-        if (lastTextProcessingSettings != processingSettings || lastRequestedEngine != engineType) {
-            if (lastTextProcessingSettings != null || lastRequestedEngine != null) {
-                interruptTTS()
+        if (lastTextProcessingSettings != processingSettings) {
+            if (lastTextProcessingSettings != null && TTSQueue != null) {
+                tts.stop()
+                TTSQueue = null
             }
             lastTextProcessingSettings = processingSettings
-            lastRequestedEngine = engineType
         }
 
+        val queue = TTSQueue
         fun speechText(source: String): String =
             TTSTextReplacement.applyForSpeech(source, replacementSettings, filterSettings)
 
         val currentSpeechText = speechText(line.speakOutMsg)
-
-        // Kokoro speaks one reader sentence at a time. It does not pre-queue the next sentence,
-        // which keeps pause/skip/highlight state aligned with the currently visible reader line.
-        if (engineType == TTS_ENGINE_KOKORO && !kokoroUnavailable) {
-            TTSQueue = null
-            TTSQueueId++
-            val utteranceId = TTSQueueId
-
-            val localKokoro = requireKokoroTTS(action)
-            if (localKokoro != null && !action()) {
-                // Even a fully filtered sentence must leave a valid engine session so the
-                // reader can continue to the next sentence without stopping TTS prematurely.
-                if (currentSpeechText.isBlank()) {
-                    TTSEndSpeakId = maxOf(TTSEndSpeakId, utteranceId)
-                    return utteranceId
-                }
-
-                activeKokoroId = utteranceId
-                activeKokoroJob = kokoroScope.launch {
-                    var handedOffToSystem = false
-                    try {
-                        localKokoro.speak(
-                            text = currentSpeechText,
-                            voiceId = kokoroVoiceId,
-                            playbackRate = kokoroPlaybackRate,
-                            shouldStop = action
-                        )
-                    } catch (error: CancellationException) {
-                        throw error
-                    } catch (error: Throwable) {
-                        logError(error)
-                        if (!action()) {
-                            kokoroUnavailable = true
-                            CommonActivity.showToast(R.string.tts_kokoro_runtime_failed)
-                            handedOffToSystem = queueSystemFallback(
-                                currentSpeechText,
-                                utteranceId,
-                                action
-                            )
-                        }
-                    } finally {
-                        if (activeKokoroId == utteranceId) {
-                            activeKokoroId = null
-                            activeKokoroJob = null
-                        }
-                        if (!handedOffToSystem) {
-                            TTSEndSpeakId = maxOf(TTSEndSpeakId, utteranceId)
-                        }
-                    }
-                }
-                return utteranceId
-            }
-            // If model initialization failed, continue below with Android System TTS.
-        }
-
-        val systemTts = requireTTS(action) ?: return null
-        if (action()) return null
-
-        val queue = TTSQueue
-        val currentId = if (queue?.first == line) {
+        val ret = if (queue?.first == line) {
             queue.second
         } else {
             TTSQueue = null
             TTSQueueId++
-            val id = TTSQueueId
             if (currentSpeechText.isBlank()) {
-                TTSEndSpeakId = maxOf(TTSEndSpeakId, id)
+                // Mark an empty filtered line as completed instead of sending an empty utterance,
+                // which can fail to produce an onDone callback on some TTS engines.
+                TTSEndSpeakId = maxOf(TTSEndSpeakId, TTSQueueId)
             } else {
-                val result = systemTts.speak(
-                    currentSpeechText,
-                    TextToSpeech.QUEUE_FLUSH,
-                    null,
-                    id.toString()
-                )
-                if (result != TextToSpeech.SUCCESS) {
-                    TTSEndSpeakId = maxOf(TTSEndSpeakId, id)
-                }
+                tts.speak(currentSpeechText, TextToSpeech.QUEUE_FLUSH, null, TTSQueueId.toString())
             }
-            id
+            TTSQueueId
         }
 
         if (next != null) {
@@ -295,23 +159,14 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
             if (nextSpeechText.isNotBlank()) {
                 TTSQueueId++
                 TTSQueue = next to TTSQueueId
-                val result = systemTts.speak(
-                    nextSpeechText,
-                    TextToSpeech.QUEUE_ADD,
-                    null,
-                    TTSQueueId.toString()
-                )
-                if (result != TextToSpeech.SUCCESS) {
-                    TTSQueue = null
-                    TTSEndSpeakId = maxOf(TTSEndSpeakId, TTSQueueId)
-                }
+                tts.speak(nextSpeechText, TextToSpeech.QUEUE_ADD, null, TTSQueueId.toString())
             } else {
                 TTSQueue = null
             }
         } else {
             TTSQueue = null
         }
-        return currentId
+        return ret
     }
 
     /** waits for sentence to be finished or action to be true, if action is true then
@@ -435,17 +290,14 @@ class TTSSession(val context: Context, event: (TTSHelper.TTSActionType) -> Boole
     }
 
     fun release() {
-        interruptTTS()
-        kokoroScope.cancel()
-        kokoroEngine?.close()
-        kokoroEngine = null
         tts?.apply {
             stop()
-            setOnUtteranceProgressListener(null) // Prevent the Android TTS listener leak.
+            setOnUtteranceProgressListener(null) // Fucking retarded leak
             shutdown()
         }
         tts = null
         TTSQueue = null
+
         unregister()
     }
 
