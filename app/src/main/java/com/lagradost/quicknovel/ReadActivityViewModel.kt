@@ -235,7 +235,7 @@ class QuickBook(val data: QuickStreamData) : AbstractBook() {
         return data.meta.author
     }
 
-    override val canReload = false
+    override val canReload = true
 
     override fun size(): Int {
         return data.data.size
@@ -255,6 +255,10 @@ class QuickBook(val data: QuickStreamData) : AbstractBook() {
 
     override suspend fun getChapterData(index: Int, reload: Boolean): String {
         val ctx = context ?: throw ErrorLoadingException("Invalid context")
+
+        /**
+         * Somewhat dirty to include it here, but it should work fine
+         */
         val files = BookFileHandle(
             apiName = data.meta.apiName,
             author = data.meta.author,
@@ -262,20 +266,72 @@ class QuickBook(val data: QuickStreamData) : AbstractBook() {
             fileDir = ctx.filesDir,
             cacheDir = ctx.cacheDir
         )
+        files.directoryFile().mkdirs()
         val file = files.chapterFile(index)
-        if (!file.isFile) {
-            throw ErrorLoadingException(
-                "This chapter is not saved on this device. Online chapter downloads are disabled; import an EPUB or PDF copy to read it offline."
+        if (!file.exists()) {
+            val chapter = data.data[index]
+            val api = Apis.getApiFromNameOrNull(data.meta.apiName)
+                ?: throw ErrorLoadingException("No api")
+            resetApiLastRequestTime(api = api, handle = null)
+            val success = downloadChapter(
+                files = files,
+                api = api,
+                chapterUrl = chapter.url,
+                chapterName = chapter.name,
+                chapterIndex = index,
             )
+            if (!success) {
+                throw ErrorLoadingException("Chapter failed")
+            }
+            BookState.updateDownloadState(id = files.id, notify = false) {
+                copy(
+                    downloadedChapters = downloadedChapters.copy().apply { set(index) },
+                    pendingChapters = pendingChapters.copy().apply { clear(index) }
+                )
+            }
         }
         val text = file.readText()
         val newline = text.indexOf('\n')
         return text.substring(newline + 1)
     }
 
-    override fun expand(last: String): Boolean = false
+    override fun expand(last: String): Boolean {
+        try {
+            val elements =
+                Jsoup.parse(last).allElements.filterNotNull()
 
-    override suspend fun posterBytes(): ByteArray? = null
+            for (element in elements) {
+                val href = element.attr("href") ?: continue
+
+                val text =
+                    element.ownText().replace(Regex("[\\[\\]().,|{}<>]"), "").trim()
+                if (text.equals("next", true) || text.equals(
+                        "next chapter",
+                        true
+                    ) || text.equals("next part", true)
+                ) {
+                    val name = RedditProvider.getName(href) ?: "Next"
+                    data.data.add(ChapterData(name, href, null, null))
+                    return true
+                }
+            }
+        } catch (e: Exception) {
+            logError(e)
+        }
+        return false
+    }
+
+    override suspend fun posterBytes(): ByteArray? {
+        val poster = data.poster
+        if (poster != null) {
+            try {
+                return MainActivity.app.get(poster).okhttpResponse.body.bytes()
+            } catch (t: Throwable) {
+                logError(t)
+            }
+        }
+        return null
+    }
 }
 
 class RegularBook(val data: EpubBook) : AbstractBook() {
@@ -1827,7 +1883,7 @@ class ReadActivityViewModel : ViewModel() {
         get() = if (ttsEngine == TTS_ENGINE_KOKORO) ttsKokoroSpeed else ttsSpeed
         set(value) {
             if (ttsEngine == TTS_ENGINE_KOKORO) {
-                ttsKokoroSpeed = value.coerceIn(0.1f, 4.0f)
+                ttsKokoroSpeed = value.coerceIn(1.3f, 4.0f)
             } else {
                 ttsSpeed = value.coerceIn(0.1f, 7.0f)
             }

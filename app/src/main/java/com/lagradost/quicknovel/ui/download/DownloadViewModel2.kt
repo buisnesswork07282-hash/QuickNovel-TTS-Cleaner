@@ -110,8 +110,14 @@ class DownloadViewModel2(
     override fun onAction(action: DownloadPageAction) {
         when (action) {
             is DownloadPageAction.Refresh -> {
-                // Refresh the local status/book index only; never contact novel providers.
-                viewModelScope.launch { loadAll() }
+                viewModelScope.launch {
+                    val page = state.value.activePage
+                    if (page == 0) {
+                        refreshDownloads()
+                    } else {
+                        refreshPage(page)
+                    }
+                }
             }
 
             is DownloadPageAction.Search -> {
@@ -287,21 +293,16 @@ class DownloadViewModel2(
 
     private fun resultAction(action: SearchResponseAction) {
         when (action.operation) {
-            SearchResponseOperation.Read,
-            SearchResponseOperation.Open -> {
-                val id = action.response.id
-                val localBook = id?.let { BookState.downloadStatus(it) }
-                if (localBook != null) {
-                    readEpub(localBook)
-                } else {
-                    CommonActivity.showToast(R.string.local_library_only_message)
-                }
+            SearchResponseOperation.Read -> {
+                readEpub(action.response)
             }
 
-            SearchResponseOperation.NoOp -> Unit
+            SearchResponseOperation.Open, SearchResponseOperation.NoOp -> {
+                action.doAction()
+            }
 
             SearchResponseOperation.Stream -> {
-                CommonActivity.showToast(R.string.local_library_only_message)
+                streamEpub(action.response)
             }
 
             SearchResponseOperation.AskDelete -> {
@@ -346,15 +347,41 @@ class DownloadViewModel2(
                         copy(dialog = DownloadDialog.SetStatus(localBook, current))
                     }
                 } else {
-                    CommonActivity.showToast(R.string.local_library_only_message)
+                    action.doAction()
                 }
             }
 
-            SearchResponseOperation.Download,
-            SearchResponseOperation.Pause,
-            SearchResponseOperation.Resume,
+            SearchResponseOperation.Download -> {
+                BookDownloader.download(
+                    response = action.response,
+                    bookPackage = BookDownloadPackage.AfterOffset(
+                        offset = action.response.downloadState?.downloadOffset ?: 0
+                    )
+                )
+            }
+
+            SearchResponseOperation.Pause -> {
+                val id = action.response.id!!
+                BookNotifications.notify(
+                    id,
+                    BookAction.Pause
+                )
+            }
+
+            SearchResponseOperation.Resume -> {
+                val id = action.response.id!!
+                BookNotifications.notify(
+                    id,
+                    BookAction.Resume
+                )
+            }
+
             SearchResponseOperation.Stop -> {
-                CommonActivity.showToast(R.string.local_library_only_message)
+                val id = action.response.id!!
+                BookNotifications.notify(
+                    id,
+                    BookAction.Stop
+                )
             }
         }
     }

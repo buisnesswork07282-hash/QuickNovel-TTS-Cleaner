@@ -15,7 +15,6 @@ import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE
 import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE_PDF
 import com.lagradost.quicknovel.BookDownloader2Helper.generateId
 import com.lagradost.quicknovel.downloader.BookDownloadListPayload
-import com.lagradost.quicknovel.downloader.BookDownloadPackage
 import com.lagradost.quicknovel.downloader.BookDownloadPayload
 import com.lagradost.quicknovel.downloader.BookDownloader
 import com.lagradost.quicknovel.downloader.BookRefreshListPayload
@@ -199,34 +198,6 @@ class DownloadFileWorkManager(val context: Context, private val workerParams: Wo
     @WorkerThread
     override suspend fun doWork(): Result {
         val id = this.workerParams.inputData.getString(ID)
-
-        // This fork is an offline reader. Allow only local EPUB/PDF import jobs through this
-        // worker; discard queued provider downloads and remote bookmark refreshes.
-        if (id == ID_DOWNLOAD) {
-            when (val queued = popWork(this.workerParams.inputData.getInt(DATA, -1))) {
-                is BookDownloadPayload -> {
-                    if (
-                        queued.bookPackage is BookDownloadPackage.Import ||
-                        queued.bookPackage is BookDownloadPackage.PDF
-                    ) {
-                        runInForeground()
-                        BookDownloader.startNewDownloadOrReturn(
-                            context = context,
-                            response = queued.response,
-                            bookPackage = queued.bookPackage
-                        )
-                    }
-                }
-                else -> Unit
-            }
-            return Result.success()
-        }
-
-        if (id == ID_REFRESH_DOWNLOADS || id == ID_REFRESH_READINGPROGRESS) {
-            popWork(this.workerParams.inputData.getInt(DATA, -1))
-            return Result.success()
-        }
-
         when (id) {
             ID_DOWNLOAD -> {
                 when (val data = popWork(this.workerParams.inputData.getInt(DATA, -1))) {

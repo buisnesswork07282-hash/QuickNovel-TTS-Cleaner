@@ -128,7 +128,7 @@ class KokoroTtsEngine private constructor(
         }
 
         track.playbackParams = PlaybackParams()
-            .setSpeed(playbackRate.coerceIn(0.1f, 4.0f))
+            .setSpeed(playbackRate.coerceIn(1.3f, 4.0f))
             .setPitch(1.0f)
         return track
     }

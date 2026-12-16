@@ -197,7 +197,7 @@ Advertisement</string>
     <string name="tab_all_books">All Books</string>
     <string name="continue_reading">Continue Reading</string>
     <string name="reading_status_title">Reading status</string>
-    <string name="local_library_only_message">This is a local book reader. Import an EPUB or PDF to add books; online novel browsing and downloads are disabled.</string>
+    <string name="local_library_only_message">This action is available for books saved on this device.</string>
     <string name="reviews_to_top">To top</string>
     <string name="text_size">Text Size</string>
     <string name="text_padding">Text Side Margin</string>

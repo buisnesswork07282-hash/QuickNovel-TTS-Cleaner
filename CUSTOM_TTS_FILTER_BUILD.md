@@ -92,7 +92,3 @@ The model is not committed to Git. The GitHub Actions workflow downloads the pin
 The model asset is cached between CI builds. The installed app copies the bundled asset into private app storage on first use; there is no in-app model download.
 
 The Kokoro build currently requires Android API 28 or later and packages the `arm64-v8a` native ABI. The model adds roughly 295 MB to the packaged application, and first use needs additional private storage for the extracted model.
-
-## Local-reader behavior
-
-The Library keeps the existing saved books, local reading progress, history, bookmark/status lists, and EPUB/PDF import actions. Provider browsing, provider search, remote refresh, streaming, and online chapter downloads are disabled. Existing provider-backed book records can still read chapter files that are already saved locally; a missing chapter is reported as unavailable instead of being downloaded.

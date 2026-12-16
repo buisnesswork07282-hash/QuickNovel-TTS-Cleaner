@@ -505,9 +505,30 @@ class MainActivity : AppCompatActivity() {
     }*/
 
     private fun handleIntent(intent: Intent?) {
-        // External novel URLs are not routed to online provider pages in the local-reader edition.
-        // EPUB/PDF imports remain available from the Library's document picker.
         if (intent == null) return
+        if (intent.action == Intent.ACTION_SEND) {
+            val extraText = try { // I don't trust android
+                intent.getStringExtra(Intent.EXTRA_TEXT)
+            } catch (e: Exception) {
+                null
+            }
+            val cd = intent.clipData
+            val item = if (cd != null && cd.itemCount > 0) cd.getItemAt(0) else null
+            val url = item?.text?.toString()
+
+            // idk what I am doing, just hope any of these work
+            if (item?.uri != null && loadResultFromUrl(item.uri?.toString())) {
+                return
+            }
+            if (url != null && loadResultFromUrl(url)) {
+                return
+            }
+            if (extraText != null && loadResultFromUrl(extraText)) {
+                return
+            }
+        }
+        val data: String? = intent.data?.toString()
+        loadResultFromUrl(data)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -520,8 +541,11 @@ class MainActivity : AppCompatActivity() {
         //this.hideKeyboard()
 
         val isNavVisible = listOf(
+            R.id.navigation_mainpage,
+            R.id.navigation_homepage,
             R.id.navigation_history,
             R.id.navigation_download,
+            R.id.navigation_search,
             R.id.navigation_settings,
         ).contains(destination.id)
 

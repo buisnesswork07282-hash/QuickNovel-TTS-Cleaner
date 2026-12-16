@@ -361,7 +361,10 @@ fun SearchResponseRow(
             }
         }
 
-        // Local delete/remove remains available from the Library row.
+        if (response.downloadState != null && !response.isImported) {
+            RefreshButton(response, action)
+        }
+
         if (response.id != null) {
             IconButton(
                 onClick = {
@@ -372,6 +375,20 @@ fun SearchResponseRow(
                 Icon(
                     painter = painterResource(R.drawable.delete_24px),
                     contentDescription = stringResource(R.string.remove_history),
+                )
+            }
+        }
+
+        if (response.downloadState == null) {
+            IconButton(
+                onClick = {
+                    action(SearchResponseAction(response, SearchResponseOperation.Stream))
+                },
+                modifier = Modifier.size(54.dp)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.play_arrow_24px),
+                    contentDescription = stringResource(R.string.stream_read),
                 )
             }
         }

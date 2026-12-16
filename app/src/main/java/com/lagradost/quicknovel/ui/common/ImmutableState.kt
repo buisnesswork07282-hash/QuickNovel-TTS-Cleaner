@@ -38,11 +38,9 @@ import com.lagradost.cloudstream4.state.sortByLong
 import com.lagradost.quicknovel.BaseApplication.Companion.getKey
 import com.lagradost.quicknovel.BaseApplication.Companion.setKey
 import com.lagradost.quicknovel.BookDownloader2.openChanged
-import com.lagradost.quicknovel.CommonActivity.activity
 import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE
 import com.lagradost.quicknovel.BookDownloader2Helper.IMPORT_SOURCE_PDF
 import com.lagradost.quicknovel.BookDownloader2Helper.generateId
-import com.lagradost.quicknovel.BookDownloader2Helper.getCachedBitmap
 import com.lagradost.quicknovel.BookDownloader2Helper.getFilenameIMG
 import com.lagradost.quicknovel.BookDownloader2Helper.sanitizeFilename
 import com.lagradost.quicknovel.ChapterData
@@ -343,12 +341,14 @@ data class ImmutableSearchResponse(
                     .build()
             }
         } else {
-            val localCover = getCachedBitmap(activity, apiName, author, name)
             ImageRequest.Builder(context)
-                .data(localCover ?: R.drawable.error_poster)
-                .error(R.drawable.error_poster)
-                .crossfade(true)
-                .transformations(transformations)
+                .data(posterUrl).error(R.drawable.error_poster)
+                .httpHeaders(NetworkHeaders.Builder().also { headerBuilder ->
+                    posterHeaders?.forEach { (key, value) ->
+                        headerBuilder[key] = value
+                    }
+                }.build())
+                .crossfade(true).transformations(transformations)
                 .build()
         }
     }

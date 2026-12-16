@@ -1379,6 +1379,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             binding.readSettingsTtsPitchText.isEnabled = viewModel.ttsEngine == TTS_ENGINE_SYSTEM
 
             binding.readSettingsTtsSpeed.apply {
+                valueFrom = if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) 1.3f else 0.1f
                 valueTo = if (viewModel.ttsEngine == TTS_ENGINE_KOKORO) 4.0f else 7.0f
                 setValueRounded(viewModel.ttsActiveSpeed.coerceIn(valueFrom, valueTo))
                 addOnChangeListener { slider, value, fromUser ->
@@ -1693,9 +1694,10 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                         viewModel.setTTSEngine(engine)
                         val slider = binding.readSettingsTtsSpeed
                         if (engine == TTS_ENGINE_KOKORO) {
-                            slider.value = minOf(slider.value, 4.0f)
+                            slider.valueFrom = 1.3f
                             slider.valueTo = 4.0f
                         } else {
+                            slider.valueFrom = 0.1f
                             slider.valueTo = 7.0f
                         }
                         slider.value = viewModel.ttsActiveSpeed.coerceIn(slider.valueFrom, slider.valueTo)

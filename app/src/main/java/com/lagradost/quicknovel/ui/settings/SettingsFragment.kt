@@ -222,8 +222,27 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setPreferencesFromResource(R.xml.settings, rootKey)
         val settingsManager = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
+        val multiPreference = getPref(R.string.search_providers_list_key)
+
         val updatePrefrence =
             findPreference<Preference>(getString(R.string.manual_check_update_key))!!
+        val providerLangPreference =
+            findPreference<Preference>(getString(R.string.provider_lang_key))!!
+
+        multiPreference?.setOnPreferenceClickListener {
+            showSearchProviders(activity)
+            return@setOnPreferenceClickListener true
+        }
+
+        /*multiPreference.entries = apiNames.toTypedArray()
+        multiPreference.entryValues = apiNames.toTypedArray()
+
+        multiPreference.setOnPreferenceChangeListener { _, newValue ->
+            (newValue as HashSet<String>?)?.let {
+                providersActive = it
+            }
+            return@setOnPreferenceChangeListener true
+        }*/
 
         getPref(R.string.locale_key)?.setOnPreferenceClickListener { pref ->
             val tempLangs = appLanguages.toMutableList()
@@ -299,6 +318,48 @@ class SettingsFragment : PreferenceFragmentCompat() {
                     showToast(R.string.no_update_found, Toast.LENGTH_SHORT)
                 }
             }
+            return@setOnPreferenceClickListener true
+        }
+
+        providerLangPreference.setOnPreferenceClickListener {
+            val settingsManager = PreferenceManager.getDefaultSharedPreferences(it.context)
+
+            activity?.getApiProviderLangSettings()?.let { current ->
+                val allLangs = HashSet<String>()
+                for (api in apis) {
+                    allLangs.add(api.lang)
+                }
+
+                val currentList = ArrayList<Int>()
+                for (i in current) {
+                    currentList.add(allLangs.indexOf(i))
+                }
+
+                val names = allLangs.mapNotNull {
+                    val fullName = SubtitleHelper.fromTwoLettersToLanguage(it)
+                    if (fullName.isNullOrEmpty()) {
+                        return@mapNotNull null
+                    }
+                    val flag = SubtitleHelper.getFlagFromIso(it) ?: "🌐"
+                    it to "$flag $fullName"
+                }
+
+                context?.showMultiDialog(
+                    names.map { it.second },
+                    currentList,
+                    getString(R.string.provider_lang_settings),
+                    {}) { selectedList ->
+                    settingsManager.edit {
+                        putStringSet(
+                            getString(R.string.provider_lang_key),
+                            selectedList.map { names[it].first }.toMutableSet()
+                        )
+                    }
+
+                    providersActive = it.context.getApiSettings()
+                }
+            }
+
             return@setOnPreferenceClickListener true
         }
 
