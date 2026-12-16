@@ -315,7 +315,7 @@ fun DownloadSort(
                 entries = ReadType.entries.associate { status ->
                     (status to status) to stringResource(status.stringRes)
                 },
-                selectedKey = sortingMethodDialog.current to sortingMethodDialog.current,
+                selectedKey = sortingMethodDialog.current,
                 title = stringResource(R.string.reading_status_title),
                 confirmText = stringResource(R.string.sort_apply),
                 dismissText = stringResource(R.string.sort_cancel),
@@ -327,7 +327,7 @@ fun DownloadSort(
                     onAction(
                         DownloadPageAction.SetStatus(
                             sortingMethodDialog.item,
-                            selected.first
+                            selected
                         )
                     )
                 }
