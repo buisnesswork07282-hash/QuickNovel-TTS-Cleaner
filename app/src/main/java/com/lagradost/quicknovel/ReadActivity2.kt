@@ -455,6 +455,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
     var lockTop: Int? = null
     var lockBottom: Int? = null
     var currentScroll: Int = 0
+    private var manualScrollOverrideUntilMs: Long = 0L
 
     private fun updateTTSLine(line: TTSHelper.TTSLine?, depth: Int = 0) {
         // update the visual component
@@ -473,8 +474,14 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             viewHolder.updateTTSLine(line)
         }*/
 
-        // update the lock area
-        if (line == null || !viewModel.ttsLock) {
+        // Centering is independent of the existing TTS scroll lock. Manual touch scrolling
+        // temporarily takes priority; automatic centering resumes on a later TTS line.
+        val shouldCenterHighlight =
+            line != null &&
+            viewModel.ttsCenterHighlight &&
+            SystemClock.uptimeMillis() >= manualScrollOverrideUntilMs
+
+        if (line == null || (!viewModel.ttsLock && !shouldCenterHighlight)) {
             lockTop = null
             lockBottom = null
             return
@@ -521,21 +528,31 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
         }
 
         val topScroll = top.top - getTopY()
-        lockTop = currentScroll + topScroll
-        val bottomScroll =
-            bottom.bottom - getBottomY()
-        lockBottom = currentScroll + bottomScroll
+        val bottomScroll = bottom.bottom - getBottomY()
 
-        // binding.tmpTtsStart.fixLine(top.top)
-        //binding.tmpTtsEnd.fixLine(bottom.bottom)
+        // Keep the old scroll-lock boundary behavior unchanged when that option is enabled.
+        lockTop = if (viewModel.ttsLock) currentScroll + topScroll else null
+        lockBottom = if (viewModel.ttsLock) currentScroll + bottomScroll else null
 
-        // we have reached the end, scroll to the top
-        if (bottomScroll > 0) {
-            binding.realText.scrollBy(0, topScroll)
-        }
-        // we have scrolled up while being on top
-        else if (topScroll < 0) {
-            binding.realText.scrollBy(0, topScroll)
+        if (shouldCenterHighlight) {
+            // Use the full highlighted block (all wrapped visual lines), not just its first
+            // visual line, so long sentences are centered correctly too.
+            val highlightCenterY = (top.top + bottom.bottom) / 2
+            val viewportCenterY = (getTopY() + getBottomY()) / 2
+            val centerOffset = highlightCenterY - viewportCenterY
+
+            // Avoid tiny corrective movements that would make the page appear to jitter.
+            if (centerOffset.absoluteValue > 8) {
+                binding.realText.smoothScrollBy(0, centerOffset)
+            }
+        } else {
+            // Existing TTS lock behavior: only scroll when the highlighted line leaves
+            // the visible reading area.
+            if (bottomScroll > 0) {
+                binding.realText.scrollBy(0, topScroll)
+            } else if (topScroll < 0) {
+                binding.realText.scrollBy(0, topScroll)
+            }
         }
     }
 
@@ -1023,6 +1040,7 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
             setOnTouchListener { _, event ->
                 when (event.action) {
                     MotionEvent.ACTION_MOVE -> {
+                        manualScrollOverrideUntilMs = SystemClock.uptimeMillis() + 2500L
                         if (event.historySize <= 1) return@setOnTouchListener false
                         val start = event.getHistoricalY(0, event.historySize - 1)
                         val end = event.getY(0)
@@ -1676,6 +1694,16 @@ class ReadActivity2 : AppCompatActivity(), ColorPickerDialogListener {
                 readSettingsLockTts.isChecked = viewModel.ttsLock
                 readSettingsLockTts.setOnCheckedChangeListener { _, isChecked ->
                     viewModel.ttsLock = isChecked
+                }
+
+                readSettingsCenterTtsHighlight.isChecked = viewModel.ttsCenterHighlight
+                readSettingsCenterTtsHighlight.setOnCheckedChangeListener { _, isChecked ->
+                    viewModel.ttsCenterHighlight = isChecked
+                    if (isChecked && viewModel.isTTSRunning()) {
+                        binding.root.post {
+                            updateTTSLine(viewModel.ttsLine.value)
+                        }
+                    }
                 }
 
                 readSettingsShowTime.isChecked = viewModel.showTime

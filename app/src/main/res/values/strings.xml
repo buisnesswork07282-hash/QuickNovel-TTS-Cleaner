@@ -170,6 +170,7 @@ Advertisement</string>
     <string name="scroll_with_volume_keys">Scroll with volume keys</string>
     <string name="general_settings">General</string>
     <string name="lock_tts">Lock TTS scroll area</string>
+    <string name="tts_center_highlight">Keep TTS highlight centered</string>
     <string name="reading_color">Reading Color</string>
     <string name="reader_settings">Reader Settings</string>
     <string name="read_color">Reader Theme</string>

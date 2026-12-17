@@ -1862,6 +1862,7 @@ class ReadActivityViewModel : ViewModel() {
 
     //var authorNotes by PreferenceDelegate(EPUB_AUTHOR_NOTES, true, Boolean::class)
     var ttsLock by PreferenceDelegate(EPUB_TTS_LOCK, true, Boolean::class)
+    var ttsCenterHighlight by PreferenceDelegate(EPUB_TTS_CENTER_HIGHLIGHT, false, Boolean::class)
     //var ttsOSSpeed by PreferenceDelegate(EPUB_TTS_OS_SPEED, true, Boolean::class)
 
     private var ttsSpeedKey by PreferenceDelegate(EPUB_TTS_SET_SPEED, 1.0f, Float::class)

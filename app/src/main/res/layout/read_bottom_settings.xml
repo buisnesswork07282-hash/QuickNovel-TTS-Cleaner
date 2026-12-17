@@ -68,6 +68,11 @@
                     android:text="@string/lock_tts" />
 
                 <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/read_settings_center_tts_highlight"
+                    style="@style/WhiteCheckmark"
+                    android:text="@string/tts_center_highlight" />
+
+                <com.google.android.material.checkbox.MaterialCheckBox
                     android:id="@+id/read_settings_show_time"
                     style="@style/WhiteCheckmark"
                     android:text="@string/show_time" />
